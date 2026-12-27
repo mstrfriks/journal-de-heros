@@ -1,4 +1,4 @@
-// Connexion à Hevy, réglages, carte à partager et aperçu du duel.
+// Connexion à Hevy, réglages, carte à partager et aperçu du classement.
 (() => {
   const $ = (id) => document.getElementById(id);
   const lire = (k, def) => { try { return JSON.parse(localStorage.getItem('jh.' + k)) ?? def; } catch (e) { return def; } };
@@ -18,7 +18,7 @@
     dash.source(ok
       ? {sets: enMemoire || lire('sets', []), profil: lire('profil', null) ? [lire('profil', null)] : [], mesures: lire('mesures', [])}
       : {sets: demo.sets, profil: demo.profil, mesures: mesuresDemo});
-    duel();
+    classement();
   }
   window.APP = {enregistrerMesure(doc) {
     const l = (connecte() ? lire('mesures', []) : mesuresDemo).filter((m) => m.date !== doc.date).concat(doc);
@@ -124,27 +124,38 @@
     const p = un('profil') || {}, h = un('hero') || {niveau: 1}, t = un('titre') || {rang: 0, titre: 'Non classé'}, st = un('streak') || {semaines: 0};
     const lundi = d3.timeFormat('%Y-%m-%d')(d3.timeMonday.floor(new Date()));
     const n = dash.data('sessions').data.filter((s) => s.date >= lundi).length, rec = dash.data('records').data, recS = rec.filter((r) => r.date >= lundi).length;
-    const trois = dash.data('levels').data.filter((l) => l.exercice !== 'Développé militaire');
+    const trois = dash.data('levels').data.filter((l) => ['Squat', 'Développé couché', 'Soulevé de terre'].includes(l.exercice));
     return {nom: p.prenom || 'Héros', niveau: h.niveau, rang: t.rang, titre: t.titre, serie: st.semaines, xp: n * 100 + recS * 50 + (n >= window.MX_WEEK_GOAL ? 150 : 0), force: Math.round(d3.mean(trois, (l) => l.part_pct) || 0), record: rec[rec.length - 1]};
   }
 
-  // ---- Duel (aperçu)
-  let mode = 'semaine';
-  const AIDE = {semaine: 'XP gagnée depuis lundi. Tout le monde repart de zéro chaque semaine.', force: 'Moyenne au squat, au couché et au soulevé de terre, en pourcentage du palier Élite pour ton poids.', serie: 'Semaines d\'affilée avec au moins 2 séances.'};
-  function duel() {
-    const cle = {semaine: 'xp', force: 'force', serie: 'serie'}[mode];
-    const l = [{...moi(), moi: true}, ...window.RIVAUX].sort((a, b) => b[cle] - a[cle]), max = Math.max(1, l[0][cle]);
-    $('duel-aide').textContent = AIDE[mode];
-    $('duel-liste').replaceChildren(...l.map((j, i) => {
-      const box = el('div', 'jh-duel' + (j.moi ? ' moi' : '')), im = el('img'), c = el('div'), li = el('div', 'l'), m = el('div', 'sm-meter'), b = el('span');
-      im.src = window.MX_AVATARS[j.rang].img; im.alt = window.MX_AVATARS[j.rang].titre;
-      li.append(el('b', '', j.nom), el('b', '', mode === 'semaine' ? j.xp + ' XP' : mode === 'force' ? j.force + ' %' : j.serie + ' sem.'));
-      b.style.width = j[cle] / max * 100 + '%'; b.style.background = j.moi ? '#f8b133' : '#ab7bf5'; m.appendChild(b);
-      c.append(li, m, el('div', 'sm-note', window.MX_AVATARS[j.rang].titre));
-      box.append(el('div', 'pos', l.findIndex((x) => x[cle] === j[cle]) + 1), im, c); return box;
+  // ---- Classement (aperçu) : une carte par mouvement
+  const TOTAL = ['squat', 'couche', 'terre'];
+  const CARTES = [
+    ['total', 'Total', 'Back squat + bench press + deadlift.'],
+    ['squat', 'Back squat'], ['couche', 'Bench press'], ['terre', 'Deadlift'], ['militaire', 'Shoulder press'],
+    ['pull', 'Pull up', 'Reps au poids du corps, lest converti.']
+  ];
+  const NOMS = Object.fromEntries(CARTES);
+  function classement() {
+    const tous = [{...moi(), ...un('maxis'), moi: true}, ...window.RIVAUX.map((j) => ({...j, total: j.squat + j.couche + j.terre}))];
+    $('classement-cartes').replaceChildren(...CARTES.map(([cle, titre, aide]) => {
+      const l = [...tous].sort((a, b) => (b[cle] ?? -1) - (a[cle] ?? -1)), max = Math.max(1, l[0][cle] || 0);
+      const score = (v) => String(v).replace('.', ',') + (cle === 'pull' ? (v > 1 ? ' reps' : ' rep') : ' kg');
+      const carte = el('section', 'sm-card'); carte.append(el('h3', 'sm-h2', titre));
+      carte.append(el('p', 'sm-note', aide || '1RM estimé sur 12 mois.'));
+      carte.append(...l.map((j) => {
+        const v = j[cle], box = el('div', 'jh-rang' + (j.moi ? ' moi' : '')), im = el('img'), c = el('div'), li = el('div', 'l'), m = el('div', 'sm-meter'), b = el('span');
+        im.src = window.MX_AVATARS[j.rang].img; im.alt = window.MX_AVATARS[j.rang].titre;
+        li.append(el('b', '', j.nom), el('b', '', v == null ? '—' : score(v)));
+        b.style.width = (v || 0) / max * 100 + '%'; b.style.background = j.moi ? '#f8b133' : '#ab7bf5'; m.appendChild(b);
+        c.append(li, m);
+        const manque = (cle === 'total' ? TOTAL : [cle]).filter((k) => j[k] == null);
+        if (manque.length) c.append(el('div', 'sm-note', cle === 'total' ? 'Il manque : ' + manque.map((k) => NOMS[k].toLowerCase()).join(', ') : cle === 'pull' ? 'Pas de traction sur 12 mois' : 'Pas de série de 12 reps ou moins sur 12 mois'));
+        box.append(el('div', 'pos', v == null ? '—' : l.findIndex((x) => x[cle] === v) + 1), im, c); return box;
+      }));
+      return carte;
     }));
   }
-  document.querySelectorAll('#duel-modes button').forEach((b) => { b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('#duel-modes button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); duel(); }; });
 
   // ---- Carte à partager
   async function carte() {
@@ -165,7 +176,7 @@
     [['Cette semaine', '+' + m.xp + ' XP'], ['Série', m.serie + ' sem.'], ['Force', m.force + ' %']].forEach(([a, b], i) => { const x = 60 + i * 330; g.fillStyle = '#0f1130'; g.beginPath(); g.roundRect(x, 1040, 300, 140, 22); g.fill(); texte(a, x + 150, 1088, 28, '#b9b4d3'); texte(b, x + 150, 1150, 52, '#f8b133', true, 270); });
     g.textAlign = 'left';
     if (m.record) texte('Dernier record : ' + m.record.exercice + ', ' + String(m.record.charge_kg).replace('.', ',') + ' kg × ' + m.record.reps, 60, 1246, 36, '#fff7e6', false, 960);
-    texte('Journal de héros' + (connecte() ? '' : ' · démo'), 60, 1305, 28, '#b9b4d3');
+    texte('Iron Quest' + (connecte() ? '' : ' · démo'), 60, 1305, 28, '#b9b4d3');
     return c;
   }
   $('btn-carte').onclick = async () => {

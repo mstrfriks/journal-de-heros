@@ -273,6 +273,13 @@ const rowsOf = (id) => { const d = dash.data(id); return d.status === 'ok' && d.
 const perf = (kg, reps) => (kg == null ? reps + ' reps' : fmt1(kg) + ' kg × ' + reps);
 const jourFr = (iso) => { const [, m, d] = iso.split('-').map(Number); return d + ' ' + moisFr[m - 1]; };
 const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const noteTractions = (g) => {
+  if (g.actuel_kg == null) return 'Pas de traction sur 12 mois';
+  const serie = 'Meilleure série : ' + g.serie_reps + (g.serie_reps > 1 ? ' reps' : ' rep') + (g.serie_kg ? ' avec ' + fmt1(g.serie_kg) + ' kg de lest' : ' au poids du corps');
+  if (!g.suivant) return serie + ', palier maximal';
+  const reps = Math.max(1, Math.ceil((Number(g.paliers.split(';')[g.rang]) / g.poids_corps_kg - 1) * 30));
+  return serie + '. Pour « ' + g.suivant + ' » : ' + reps + (reps > 1 ? ' reps' : ' rep') + ' au poids du corps';
+};
 dash.draw('levels', (el) => {
   const d = dash.data('levels');
   if (d.status !== 'ok' || !d.data) return placeholder(el, d.status);
@@ -282,7 +289,7 @@ dash.draw('levels', (el) => {
     top.append(node('b', '', g.exercice), node('span', 'sm-goal-kg', g.niveau));
     const m = node('div', 'sm-meter'), bar = node('span');
     bar.style.width = g.part_pct + '%'; bar.style.background = MXC[0]; m.appendChild(bar);
-    box.append(top, m, node('div', 'sm-note', g.actuel_kg == null ? 'Pas de série de 12 reps ou moins sur 12 mois' : g.suivant ? fmt1(g.actuel_kg) + ' kg, encore ' + fmt1(g.reste_kg) + ' kg pour « ' + g.suivant + ' »' : fmt1(g.actuel_kg) + ' kg, palier maximal'));
+    box.append(top, m, node('div', 'sm-note', g.exercice === 'Tractions' ? noteTractions(g) : g.actuel_kg == null ? 'Pas de série de 12 reps ou moins sur 12 mois' : g.suivant ? fmt1(g.actuel_kg) + ' kg, encore ' + fmt1(g.reste_kg) + ' kg pour « ' + g.suivant + ' »' : fmt1(g.actuel_kg) + ' kg, palier maximal'));
     return box;
   }));
 });
@@ -365,6 +372,39 @@ dash.draw('avatar', (el) => {
   const t = rowsOf('titre')[0];
   el.replaceChildren(...(t ? [portrait(window.MX_AVATARS[t.rang], 'Ton avatar, ' + t.titre)] : []));
 });
+// Pentagone : chaque contour est un palier Strength Level, de Débutant (1) à Élite (5).
+const COURTS = {'Squat': 'Back squat', 'Développé couché': 'Bench press', 'Développé militaire': 'Shoulder press', 'Tractions': 'Pull up', 'Soulevé de terre': 'Deadlift'};
+dash.draw('pentagone', (el) => {
+  const l = rowsOf('levels'), pts = Object.keys(COURTS).map((n) => l.find((x) => x.exercice === n));
+  if (pts.includes(undefined)) return placeholder(el, 'ok', 'Ajoute ton poids dans les Réglages pour voir ton pentagone de force.');
+  const score = (x) => {
+    if (x.actuel_kg == null) return 0;
+    const p = [0, ...x.paliers.split(';').map(Number)];
+    return x.rang >= 5 ? 5 : x.rang + Math.max(0, Math.min(1, (x.actuel_kg - p[x.rang]) / (p[x.rang + 1] - p[x.rang])));
+  };
+  const R = 88, cx = 180, cy = 134, xy = (i, v) => { const a = (i * 72 - 90) * Math.PI / 180; return [cx + Math.cos(a) * R * v / 5, cy + Math.sin(a) * R * v / 5]; };
+  const forme = (f) => pts.map((x, i) => xy(i, f(x)).join(',')).join(' ');
+  el.replaceChildren();
+  const svg = d3.select(el).append('svg').attr('viewBox', '0 0 360 254').attr('role', 'img')
+    .attr('aria-label', 'Niveau par mouvement : ' + pts.map((x) => x.exercice + ', ' + (x.actuel_kg == null ? 'pas de série' : x.niveau)).join(' ; '));
+  for (const v of [5, 4, 3, 2, 1]) svg.append('polygon').attr('points', forme(() => v)).style('fill', v === 5 ? '#0d0f2c' : 'none').style('stroke', '#41447f').style('stroke-width', v === 5 ? 2 : 1);
+  pts.forEach((x, i) => { const [a, b] = xy(i, 5); svg.append('line').attr('x1', cx).attr('y1', cy).attr('x2', a).attr('y2', b).style('stroke', '#41447f'); });
+  svg.append('polygon').attr('points', forme(score)).style('fill', MXC[0]).style('fill-opacity', .35).style('stroke', MXC[0]).style('stroke-width', 2.5).style('stroke-linejoin', 'round');
+  const passe = rowsOf('levels_avant'), avant = Object.keys(COURTS).map((n) => passe.find((x) => x.exercice === n)), compare = avant.some((x) => x && x.actuel_kg != null);
+  if (compare) svg.append('polygon').attr('points', avant.map((x, i) => xy(i, score(x)).join(',')).join(' ')).style('fill', '#b9b4d3').style('fill-opacity', .22).style('stroke', '#b9b4d3').style('stroke-width', 1.5).style('stroke-dasharray', '4 3').style('stroke-linejoin', 'round');
+  pts.forEach((x, i) => {
+    const [px, py] = xy(i, score(x)), [a, b] = xy(i, 5.6), y = i === 0 ? b - 12 : i === 2 || i === 3 ? b + 8 : b;
+    svg.append('circle').attr('cx', px).attr('cy', py).attr('r', 4).style('fill', MXC[0]);
+    const t = (txt, dy, size, col, w) => svg.append('text').attr('x', a).attr('y', y + dy).attr('text-anchor', i === 0 ? 'middle' : i < 3 ? 'start' : 'end').style('font-size', size + 'px').style('font-weight', w).style('fill', col).text(txt);
+    t(COURTS[x.exercice], 0, 14, '#fff7e6', 700); t(x.actuel_kg == null ? 'Pas de série' : x.niveau, 15, 12, x.actuel_kg == null ? '#b9b4d3' : MXC[0], 600);
+  });
+  if (compare) {
+    const leg = node('div', 'sm-legend');
+    for (const [c, txt] of [[MXC[0], 'Aujourd\'hui'], ['#b9b4d3', 'Il y a 3 mois']]) { const s = node('span'), i = node('i'); i.style.background = c; s.append(i, document.createTextNode(txt)); leg.appendChild(s); }
+    el.appendChild(leg);
+  }
+  el.appendChild(node('div', 'sm-note', 'Ton niveau par mouvement, selon Strength Level. Le bord correspond à Élite.'));
+});
 dash.draw('evolution', (el) => {
   const t = rowsOf('titre')[0];
   if (!t) return el.replaceChildren();
@@ -392,12 +432,12 @@ dash.draw('rank-detail', (el) => {
   for (const x of l.filter((v) => ['Squat', 'Développé couché', 'Soulevé de terre'].includes(v.exercice))) {
     const but = Number(x.paliers.split(';')[i - 1]), ok = x.actuel_kg != null && x.actuel_kg >= but;
     const serie = Math.ceil(but / (1 + 5 / 30) / 2.5) * 2.5;
-    const row = node('div', 'sm-line'), g = node('div', '', x.exercice), d = node('div', ok ? 'ok' : '', but + ' kg de max');
+    const row = node('div', 'sm-line'), g = node('div', '', x.exercice), d = node('div', ok ? 'ok' : '', '1RM visé : ' + but + ' kg');
     g.appendChild(node('small', '', 'par exemple ' + fmt1(serie) + ' kg × 5'));
     d.appendChild(node('small', '', ok ? 'Atteint : tu es à ' + fmt1(x.actuel_kg) + ' kg' : x.actuel_kg == null ? 'Pas encore de série' : 'Tu es à ' + fmt1(x.actuel_kg) + ' kg, encore ' + fmt1(but - x.actuel_kg) + ' kg'));
     row.append(g, d); box.appendChild(row);
   }
-  const e = l.find((v) => v.serie_kg != null && v.serie_reps > 1);
+  const e = l.find((v) => v.exercice !== 'Tractions' && v.serie_kg != null && v.serie_reps > 1);
   box.appendChild(node('p', 'muted', 'Ton max est estimé avec ta meilleure série des 12 derniers mois : charge × (1 + reps / 30).' + (e ? ' Au ' + e.exercice.toLowerCase() + ', ' + fmt1(e.serie_kg) + ' kg × ' + e.serie_reps + ' donne ' + fmt1(e.actuel_kg) + ' kg.' : '')));
   el.replaceChildren(box);
 });
@@ -572,7 +612,7 @@ document.querySelectorAll('.sm-tab').forEach((b) => {
   });
 });
 const ancre = location.hash.slice(1);
-ouvrir(['heros', 'corps', 'duel', 'stats'].includes(ancre) ? ancre : 'heros', false);
+ouvrir(['heros', 'corps', 'classement', 'stats'].includes(ancre) ? ancre : 'heros', false);
 let avantImpression = null;
 window.addEventListener('beforeprint', () => { if (avantImpression) return; const p = [...document.querySelectorAll('.sm-page')].find((x) => !x.hidden); avantImpression = p ? p.id : 'heros'; document.querySelectorAll('.sm-page').forEach((x) => { x.hidden = false; }); });
 window.addEventListener('afterprint', () => { if (avantImpression) { ouvrir(avantImpression, false); avantImpression = null; } });

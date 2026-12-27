@@ -1,4 +1,4 @@
-# Journal de héros
+# Iron Quest
 
 Suivi de musculation façon jeu de rôle, à partir des séances Hevy. App indépendante, ni créée ni soutenue par Hevy.
 
@@ -22,6 +22,6 @@ Avant d'ouvrir l'app à d'autres personnes, demande la validation de Hevy depuis
 
 - `js/calculs.js` : séances, records, XP, rangs, quêtes, trophées
 - `js/affichage.js` : dessins de la page
-- `js/app.js` : connexion, réglages, carte à partager, aperçu du duel
+- `js/app.js` : connexion, réglages, carte à partager, aperçu du classement
 - `js/demo.js` : données inventées
 - `supabase/functions/hevy/index.ts` : petit serveur, n'enregistre rien

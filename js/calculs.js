@@ -64,7 +64,9 @@ window.MX_ZONES = [
   {id: 'mollet', nom: 'Mollet', cote: 'd', y: 342, cx: 25, rx: 12, aide: 'Au plus large, debout, toujours le même côté.'}
 ];
 // Repères Strength Level, hommes, 1RM en kg, poids de corps de 60 à 100 kg par pas de 5
-window.MX_STANDARDS = [{"id":"D04AC939","nom":"Squat","table":[[49,71,98,129,162],[56,79,107,139,174],[62,86,116,149,185],[69,94,124,159,196],[75,101,132,168,206],[81,108,140,177,216],[87,115,148,186,226],[93,121,156,194,235],[98,128,163,203,244]]},{"id":"79D0BB3A","nom":"Développé couché","table":[[37,53,72,95,119],[42,59,79,102,128],[47,64,85,110,136],[51,70,92,117,144],[56,75,98,124,151],[60,80,104,130,158],[65,85,109,137,165],[69,90,115,143,172],[73,95,120,149,179]]},{"id":"C6272009","nom":"Soulevé de terre","table":[[61,86,117,153,191],[68,95,127,164,204],[75,103,137,175,216],[82,111,146,186,228],[89,119,155,196,239],[96,127,164,205,250],[102,134,172,215,260],[108,141,180,224,270],[114,148,188,232,279]]},{"id":"7B8D84E8","nom":"Développé militaire","table":[[21,32,45,62,79],[24,35,50,67,85],[27,39,54,72,90],[30,43,58,76,96],[33,46,62,81,101],[36,49,66,85,106],[38,53,70,90,111],[41,56,74,94,115],[44,59,77,98,120]]}];
+window.MX_STANDARDS = [{"id":"D04AC939","nom":"Squat","table":[[49,71,98,129,162],[56,79,107,139,174],[62,86,116,149,185],[69,94,124,159,196],[75,101,132,168,206],[81,108,140,177,216],[87,115,148,186,226],[93,121,156,194,235],[98,128,163,203,244]]},{"id":"79D0BB3A","nom":"Développé couché","table":[[37,53,72,95,119],[42,59,79,102,128],[47,64,85,110,136],[51,70,92,117,144],[56,75,98,124,151],[60,80,104,130,158],[65,85,109,137,165],[69,90,115,143,172],[73,95,120,149,179]]},{"id":"C6272009","nom":"Soulevé de terre","table":[[61,86,117,153,191],[68,95,127,164,204],[75,103,137,175,216],[82,111,146,186,228],[89,119,155,196,239],[96,127,164,205,250],[102,134,172,215,260],[108,141,180,224,270],[114,148,188,232,279]]},{"id":"7B8D84E8","nom":"Développé militaire","table":[[21,32,45,62,79],[24,35,50,67,85],[27,39,54,72,90],[30,43,58,76,96],[33,46,62,81,101],[36,49,66,85,106],[38,53,70,90,111],[41,56,74,94,115],[44,59,77,98,120]]},{"id":"1B2B1E7C","nom":"Tractions","lest":true,"table":[[-4,11,27,45,64],[-3,12,29,48,68],[-2,13,31,50,71],[-2,14,32,52,73],[-2,14,33,54,75],[-2,15,34,56,77],[-2,15,35,57,79],[-2,15,36,58,81],[-3,15,36,59,82]]}];
+// lest : le tableau donne le poids ajouté au poids du corps. On compare donc des charges totales, poids du corps compris.
+const estTraction = (s) => s.exercice_id === '1B2B1E7C' || (/^(pull[ -]?ups?|tractions?)\b/i.test(s.exercice || '') && /weighted|lest/i.test(s.exercice));
 
 dash.calc('sessions', {
   title: 'Séances',
@@ -350,27 +352,65 @@ dash.calc('mesures_zones', {
   })
 });
 
+// Niveaux Strength Level à une date donnée : meilleures séries des 12 mois qui la précèdent.
+function niveaux(sets, bw, fin) {
+    if (!bw) return [];
+    const from = d3.timeDay.offset(d3.timeDay.floor(fin), -365);
+    const names = window.MX_AVATARS.map((a) => a.titre);
+    return window.MX_STANDARDS.map((x) => {
+      const t = x.table;
+      const pos = Math.max(0, Math.min(t.length - 1, (bw - 60) / 5));
+      const lo = Math.floor(pos), hi = Math.min(t.length - 1, lo + 1), f = pos - lo;
+      const corps = x.lest ? bw : 0;
+      const paliers = t[lo].map((v, i) => Math.round(corps + v + (t[hi][i] - v) * f));
+      const vals = sets.filter((s) => (x.lest ? estTraction(s) : s.exercice_id === x.id && Number(s.poids_kg) > 0 && Number(s.reps) <= 12) && s.type !== 'warmup' && Number(s.reps) >= 1 && new Date(s.debut) >= from && new Date(s.debut) < fin)
+        .map((s) => { const kg = Number(s.poids_kg) || 0, reps = Number(s.reps); return {kg, reps, e: (corps + kg) * (reps === 1 ? 1 : 1 + reps / 30)}; });
+      const top = vals.length ? d3.greatest(vals, (v) => v.e) : null;
+      const max = top ? Math.round(top.e * 2) / 2 : null;
+      let n = 0; while (max != null && n < 5 && max >= paliers[n]) n++;
+      return {exercice: x.nom, actuel_kg: max, rang: n, niveau: max == null ? '—' : names[n], suivant: n < 5 ? names[n + 1] : '', reste_kg: max == null || n === 5 ? null : Math.round((paliers[n] - max) * 2) / 2, part_pct: max == null ? 0 : Math.min(100, Math.round(max / paliers[4] * 100)), poids_corps_kg: bw, serie_kg: top ? top.kg : null, serie_reps: top ? top.reps : null, paliers: paliers.join(';')};
+    });
+}
+
 dash.calc('levels', {
   title: 'Niveau par exercice',
   description: "Meilleur 1RM estimé des 12 derniers mois (séries de 12 reps au plus), comparé aux repères Strength Level pour un homme au dernier poids mesuré (interpolation entre les poids du tableau).",
   inputs: ['sets', 'corps_last'],
   fn: (sets, corps_last) => {
     const bw = corps_last.length ? Number(corps_last[0].poids_kg) : 0;
-    if (!bw) return [];
+    return niveaux(sets, bw, d3.timeDay.offset(new Date(), 1));
+  }
+});
+
+dash.calc('levels_avant', {
+  title: 'Niveau par exercice il y a 3 mois',
+  description: 'Le même calcul, arrêté 3 mois plus tôt, avec le dernier poids mesuré à cette date (sinon le poids actuel).',
+  inputs: ['sets', 'mesures', 'corps_last'],
+  fn: (sets, mesures, corps_last) => {
+    const fin = d3.timeMonth.offset(d3.timeDay.floor(new Date()), -3), jour = d3.timeFormat('%Y-%m-%d')(fin);
+    const m = mesures.filter((x) => Number(x.poids) > 0 && x.date <= jour).sort((a, b) => d3.ascending(a.date, b.date)).pop();
+    return niveaux(sets, m ? Number(m.poids) : corps_last.length ? Number(corps_last[0].poids_kg) : 0, fin);
+  }
+});
+
+dash.calc('maxis', {
+  title: 'Max pour le classement',
+  description: "Meilleur 1RM estimé des 12 derniers mois (séries de 12 reps au plus) au squat, au développé couché, au soulevé de terre et au développé militaire. Le total additionne les trois premiers et reste vide s'il en manque un. Tractions : reps au poids du corps, le lest étant converti en reps.",
+  inputs: ['sets', 'corps_last'],
+  fn: (sets, corps_last) => {
     const from = d3.timeDay.offset(d3.timeDay.floor(new Date()), -365);
-    const names = window.MX_AVATARS.map((a) => a.titre);
-    return window.MX_STANDARDS.map((x) => {
-      const t = x.table;
-      const pos = Math.max(0, Math.min(t.length - 1, (bw - 60) / 5));
-      const lo = Math.floor(pos), hi = Math.min(t.length - 1, lo + 1), f = pos - lo;
-      const paliers = t[lo].map((v, i) => Math.round(v + (t[hi][i] - v) * f));
-      const vals = sets.filter((s) => s.exercice_id === x.id && s.type !== 'warmup' && Number(s.poids_kg) > 0 && Number(s.reps) >= 1 && Number(s.reps) <= 12 && new Date(s.debut) >= from)
-        .map((s) => ({kg: Number(s.poids_kg), reps: Number(s.reps), e: Number(s.reps) === 1 ? Number(s.poids_kg) : Number(s.poids_kg) * (1 + Number(s.reps) / 30)}));
-      const top = vals.length ? d3.greatest(vals, (v) => v.e) : null;
-      const max = top ? Math.round(top.e * 2) / 2 : null;
-      let n = 0; while (max != null && n < 5 && max >= paliers[n]) n++;
-      return {exercice: x.nom, actuel_kg: max, rang: n, niveau: max == null ? '—' : names[n], suivant: n < 5 ? names[n + 1] : '', reste_kg: max == null || n === 5 ? null : Math.round((paliers[n] - max) * 2) / 2, part_pct: max == null ? 0 : Math.min(100, Math.round(max / paliers[4] * 100)), poids_corps_kg: bw, serie_kg: top ? top.kg : null, serie_reps: top ? top.reps : null, paliers: paliers.join(';')};
-    });
+    const max = (id) => {
+      const e = d3.max(sets.filter((s) => s.exercice_id === id && s.type !== 'warmup' && Number(s.poids_kg) > 0 && Number(s.reps) >= 1 && Number(s.reps) <= 12 && new Date(s.debut) >= from),
+        (s) => Number(s.reps) === 1 ? Number(s.poids_kg) : Number(s.poids_kg) * (1 + Number(s.reps) / 30));
+      return e == null ? null : Math.round(e * 2) / 2;
+    };
+    const squat = max('D04AC939'), couche = max('79D0BB3A'), terre = max('C6272009');
+    const bw = corps_last.length ? Number(corps_last[0].poids_kg) : 0;
+    const pull = d3.max(sets.filter((s) => estTraction(s) && s.type !== 'warmup' && Number(s.reps) >= 1 && new Date(s.debut) >= from), (s) => {
+      const r = Number(s.reps), kg = Number(s.poids_kg) || 0;
+      return kg > 0 && bw ? Math.max(r, Math.round(((bw + kg) / bw * (r === 1 ? 1 : 1 + r / 30) - 1) * 30)) : r;
+    }) ?? null;
+    return [{squat, couche, terre, militaire: max('7B8D84E8'), pull, total: [squat, couche, terre].includes(null) ? null : squat + couche + terre}];
   }
 });
 

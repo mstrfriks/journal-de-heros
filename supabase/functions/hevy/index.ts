@@ -1,4 +1,4 @@
-// Petit serveur de Journal de héros (fonction Supabase).
+// Petit serveur de Iron Quest (fonction Supabase).
 // Il garde le code secret de l'app et relaie trois demandes en lecture seule. Il n'enregistre rien.
 // Les jetons Hevy repartent chiffrés vers l'appareil : illisibles sans le code secret de l'app.
 const env = (k: string) => Deno.env.get(k) ?? "";

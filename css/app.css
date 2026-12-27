@@ -187,25 +187,23 @@ button.sm-step:focus-visible, button.sm-ava:focus-visible, .sm-link:focus-visibl
 .sm-pill { background: #0a0c22; }
 @container (min-width: 760px) {
   .sm-char { display: grid; grid-template-columns: 380px minmax(0, 1fr); column-gap: 26px; padding: 0 22px 20px 0; }
-  .sm-char > * { grid-column: 2; } .sm-char > .sm-char-top { grid-column: 1; grid-row: 1 / span 14; margin: 0; align-self: start; }
+  .sm-char > * { grid-column: 2; } .sm-char > .jh-gauche { grid-column: 1; grid-row: 1 / span 14; align-self: start; } .sm-char .sm-char-top { margin: 0; } .jh-penta { padding-left: 16px; }
   .sm-char .sm-evo { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 /* Propre à l'app */
-.sm-tab { font-size: 15px; padding: 0 2px; }
+.jh-penta svg { display: block; width: 100%; max-width: 400px; margin: 10px auto 0; } .jh-penta text { font-family: var(--font-anthropic-sans); } .jh-penta .sm-note { text-align: center; } .jh-penta .sm-legend { justify-content: center; gap: 16px; margin: 4px 0 0; }
+.sm-tabs { grid-template-columns: repeat(4, auto); } .sm-tab { font-size: 15px; padding: 0 2px; }
 .jh-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; } .jh-bar .sm-link { margin-left: auto; }
 .jh-demo { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #6a3aa8; color: #fff; font-size: 13px; font-weight: 600; }
 #btn-connect { margin-top: 4px; }
 .jh-share { margin-top: 18px; color: var(--color-fg); background: #4a2388; border: 2px solid #8a4fe0; }
 #carte img { display: block; width: 100%; max-width: 420px; margin: 0 auto; border-radius: 12px; }
 .jh-poids { margin: 0 0 4px; } .jh-poids b { font-size: 20px; }
-.jh-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 10px; background: #0a0c22; border: 2px solid #31336b; border-radius: 12px; }
-.jh-seg button { min-height: 44px; border: 0; border-radius: 8px; background: none; color: var(--color-fg-muted); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-.jh-seg button[aria-pressed="true"] { background: #6a3aa8; color: #fff; }
-.jh-duel { display: grid; grid-template-columns: 34px 64px minmax(0, 1fr); gap: 12px; align-items: center; margin-top: 10px; padding: 10px; border: 2px solid #31336b; border-radius: 14px; background: #0f1130; }
-.jh-duel.moi { border-color: var(--sm-gold); }
-.jh-duel .pos { font-size: 28px; font-weight: 800; font-style: italic; text-align: center; } .jh-duel:first-child .pos { color: var(--sm-gold); }
-.jh-duel img { width: 64px; height: 64px; border-radius: 10px; display: block; object-fit: cover; object-position: 50% 0; }
-.jh-duel .l { display: flex; justify-content: space-between; gap: 10px; } .jh-duel .l b:last-child { white-space: nowrap; color: var(--sm-gold); }
+.jh-rang { display: grid; grid-template-columns: 24px 44px minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 8px; padding: 8px; border: 2px solid #31336b; border-radius: 14px; background: #0f1130; }
+.jh-rang.moi { border-color: var(--sm-gold); }
+.jh-rang .pos { font-size: 22px; font-weight: 800; font-style: italic; text-align: center; } .jh-rang:nth-child(1 of .jh-rang) .pos { color: var(--sm-gold); }
+.jh-rang img { width: 44px; height: 44px; border-radius: 10px; display: block; object-fit: cover; object-position: 50% 0; }
+.jh-rang .l { display: flex; justify-content: space-between; gap: 10px; } .jh-rang .l b:last-child { white-space: nowrap; color: var(--sm-gold); }
 dialog { width: min(480px, calc(100vw - 28px)); max-height: calc(100dvh - 40px); overflow: auto; padding: 20px; color: #fff7e6; background: #15183b; border: 2px solid #6a3aa8; border-radius: 16px; font: 16px/1.5 var(--font-anthropic-sans); }
 dialog::backdrop { background: rgba(5, 6, 24, .78); }
 dialog h2 { margin: 0 0 10px; font-size: 22px; font-weight: 800; font-style: italic; text-transform: uppercase; }
@@ -213,3 +211,4 @@ dialog ul { padding-left: 20px; } dialog li { margin: 6px 0; } dialog a { color:
 .jh-ghost { width: 100%; min-height: 48px; margin-top: 10px; border: 2px solid #4a4d8f; border-radius: 12px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid #fff7e6; outline-offset: 2px; }
 .dash-skeleton { opacity: .5; }
+.jh-cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); grid-auto-rows: 1fr; gap: 16px; }
