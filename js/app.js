@@ -98,13 +98,19 @@
   function reglages(msg) {
     const p = connecte() ? lire('profil', {}) || {} : demo.profil[0];
     $('p-prenom').value = p.prenom || ''; $('p-poids').value = p.poids ? String(p.poids).replace('.', ',') : '';
+    const rang = moi().rang, choisi = Object.hasOwn(window.MX_STYLES, p.avatar || '') ? p.avatar : 'classique';
+    $('p-avatars').replaceChildren(...Object.entries(window.MX_STYLES).map(([id, s]) => {
+      const l = el('label', 'jh-style'), r = el('input'), im = el('img');
+      r.type = 'radio'; r.name = 'avatar'; r.value = id; r.checked = id === choisi; im.src = window.MX_IMG(rang, id); im.alt = '';
+      l.append(r, im, el('span', '', s.nom)); return l;
+    }));
     $('profil-msg').textContent = typeof msg === 'string' ? msg : ''; $('dlg-profil').showModal();
   }
   $('btn-reglages').onclick = reglages;
   $('save-profil').onclick = () => {
-    const poids = Number($('p-poids').value.trim().replace(',', '.')), prenom = $('p-prenom').value.trim();
+    const poids = Number($('p-poids').value.trim().replace(',', '.')), prenom = $('p-prenom').value.trim(), avatar = document.querySelector('#p-avatars input:checked').value;
     if (!prenom || !(poids >= 30 && poids <= 250)) { $('profil-msg').textContent = 'Il faut un prénom et un poids entre 30 et 250 kg.'; return; }
-    if (connecte()) ecrire('profil', {prenom, poids}); else demo.profil = [{prenom, poids}];
+    if (connecte()) ecrire('profil', {prenom, poids, avatar}); else demo.profil = [{prenom, poids, avatar}];
     // un nouveau poids devient aussi la mesure du jour, pour rester le plus récent
     const jour = d3.timeFormat('%Y-%m-%d')(new Date()), l = connecte() ? lire('mesures', []) : mesuresDemo;
     if ((un('corps_last') || {}).poids_kg !== poids) window.APP.enregistrerMesure({...(l.find((m) => m.date === jour) || {date: jour}), poids});
@@ -125,7 +131,7 @@
     const lundi = d3.timeFormat('%Y-%m-%d')(d3.timeMonday.floor(new Date()));
     const n = dash.data('sessions').data.filter((s) => s.date >= lundi).length, rec = dash.data('records').data, recS = rec.filter((r) => r.date >= lundi).length;
     const trois = dash.data('levels').data.filter((l) => ['Squat', 'Développé couché', 'Soulevé de terre'].includes(l.exercice));
-    return {nom: p.prenom || 'Héros', niveau: h.niveau, rang: t.rang, titre: t.titre, serie: st.semaines, xp: n * 100 + recS * 50 + (n >= window.MX_WEEK_GOAL ? 150 : 0), force: Math.round(d3.mean(trois, (l) => l.part_pct) || 0), record: rec[rec.length - 1]};
+    return {nom: p.prenom || 'Héros', avatar: p.avatar, niveau: h.niveau, rang: t.rang, titre: t.titre, serie: st.semaines, xp: n * 100 + recS * 50 + (n >= window.MX_WEEK_GOAL ? 150 : 0), force: Math.round(d3.mean(trois, (l) => l.part_pct) || 0), record: rec[rec.length - 1]};
   }
 
   // ---- Classement (aperçu) : une carte par mouvement
@@ -145,7 +151,7 @@
       carte.append(el('p', 'sm-note', aide || '1RM estimé sur 12 mois.'));
       carte.append(...l.map((j) => {
         const v = j[cle], box = el('div', 'jh-rang' + (j.moi ? ' moi' : '')), im = el('img'), c = el('div'), li = el('div', 'l'), m = el('div', 'sm-meter'), b = el('span');
-        im.src = window.MX_AVATARS[j.rang].img; im.alt = window.MX_AVATARS[j.rang].titre;
+        im.src = window.MX_IMG(j.rang, j.avatar); im.alt = window.MX_AVATARS[j.rang].titre;
         li.append(el('b', '', j.nom), el('b', '', v == null ? '—' : score(v)));
         b.style.width = (v || 0) / max * 100 + '%'; b.style.background = j.moi ? '#f8b133' : '#ab7bf5'; m.appendChild(b);
         c.append(li, m);
@@ -160,7 +166,7 @@
   // ---- Carte à partager
   async function carte() {
     const m = moi(), W = 1080, H = 1350, c = el('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d'), im = new Image(); im.src = window.MX_AVATARS[m.rang].img; await im.decode();
+    const g = c.getContext('2d'), im = new Image(); im.src = window.MX_IMG(m.rang, m.avatar); await im.decode();
     const police = (t, gras) => { g.font = (gras ? 'italic 800 ' : '600 ') + t + 'px Inter, "Segoe UI", system-ui, sans-serif'; };
     const texte = (t, x, y, taille, col, gras, maxi) => { let k = taille; police(k, gras); while (maxi && g.measureText(t).width > maxi && k > 20) police(--k, gras); g.fillStyle = col; g.fillText(t, x, y); };
     g.fillStyle = '#0c0e28'; g.fillRect(0, 0, W, H); g.drawImage(im, 0, 0, W, W);

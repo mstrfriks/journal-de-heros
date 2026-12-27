@@ -366,11 +366,11 @@ dash.draw('level-sub', (el) => { const r = rowsOf('levels')[0]; el.textContent =
 for (const [n, f, g] of [['xp-level', 'niveau', fmt0], ['xp-total', 'xp_total', fmt0], ['xp-in', 'xp_niveau', fmt0], ['xp-need', 'xp_requis', fmt0], ['xp-left', 'xp_reste', fmt0]]) {
   dash.draw(n, (el) => { const h = rowsOf('hero')[0]; el.textContent = h ? g(h[f]) : '—'; });
 }
-const portrait = (a, alt) => { const i = document.createElement('img'); i.src = a.img; i.alt = alt; i.width = 640; i.height = 640; return i; };
+const portrait = (rang, alt) => { const i = document.createElement('img'), p = rowsOf('profil')[0]; i.src = window.MX_IMG(rang, p && p.avatar); i.alt = alt; i.width = 640; i.height = 640; return i; };
 dash.draw('rank-title', (el) => { const t = rowsOf('titre')[0]; el.textContent = t ? t.titre : '—'; });
 dash.draw('avatar', (el) => {
   const t = rowsOf('titre')[0];
-  el.replaceChildren(...(t ? [portrait(window.MX_AVATARS[t.rang], 'Ton avatar, ' + t.titre)] : []));
+  el.replaceChildren(...(t ? [portrait(t.rang, 'Ton avatar, ' + t.titre)] : []));
 });
 // Pentagone : chaque contour est un palier Strength Level, de Débutant (1) à Élite (5).
 const COURTS = {'Squat': 'Back squat', 'Développé couché': 'Bench press', 'Développé militaire': 'Shoulder press', 'Tractions': 'Pull up', 'Soulevé de terre': 'Deadlift'};
@@ -411,7 +411,7 @@ dash.draw('evolution', (el) => {
   el.replaceChildren(...window.MX_AVATARS.map((a, i) => {
     const now = i === t.rang, lock = i > t.rang;
     const box = node('button', 'sm-step' + (now ? ' now' : lock ? ' lock' : '')), im = node('div', 'sm-step-img');
-    im.appendChild(portrait(a, a.titre + (lock ? ', verrouillé' : '')));
+    im.appendChild(portrait(i, a.titre + (lock ? ', verrouillé' : '')));
     box.append(im, node('div', '', a.titre), node('small', '', now ? 'Toi' : lock ? 'Verrouillé' : 'Débloqué'));
     box.type = 'button'; box.setAttribute('aria-expanded', String(window.MX.rang === i));
     box.onclick = () => { window.MX.rang = window.MX.rang === i ? null : i; el.querySelectorAll('.sm-step').forEach((b, k) => b.setAttribute('aria-expanded', String(window.MX.rang === k))); dash.draw('rank-detail'); };

@@ -212,3 +212,8 @@ dialog ul { padding-left: 20px; } dialog li { margin: 6px 0; } dialog a { color:
 button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid #fff7e6; outline-offset: 2px; }
 .dash-skeleton { opacity: .5; }
 .jh-cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); grid-auto-rows: 1fr; gap: 16px; }
+.jh-styles { margin: 14px 0 0; padding: 0; border: 0; } .jh-styles legend { padding: 0; margin-bottom: 4px; font-size: 13px; color: #b9b4d3; }
+#p-avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.jh-style { position: relative; overflow: hidden; border: 2px solid #4a4d8f; border-radius: 12px; text-align: center; font-size: 14px; font-weight: 600; cursor: pointer; }
+.jh-style input { position: absolute; opacity: 0; } .jh-style img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; } .jh-style span { display: block; padding: 6px; }
+.jh-style:has(input:checked) { border-color: #f8b133; color: #f8b133; } .jh-style:has(input:focus-visible) { outline: 2px solid #fff7e6; outline-offset: 2px; }

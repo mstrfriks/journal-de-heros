@@ -46,13 +46,16 @@ window.MX_NAMES_FR = NAMES_FR;
 
 window.MX_WEEK_GOAL = 2;
 window.MX_AVATARS = [
-  {titre: 'Non classé', img: 'img/novice.webp'},
-  {titre: 'Débutant', img: 'img/apprenti.webp'},
-  {titre: 'Novice', img: 'img/guerrier.webp'},
-  {titre: 'Intermédiaire', img: 'img/champion.webp'},
-  {titre: 'Avancé', img: 'img/maitre.webp'},
-  {titre: 'Élite', img: 'img/titan.webp'}
+  {titre: 'Non classé', fichier: 'novice.webp'},
+  {titre: 'Débutant', fichier: 'apprenti.webp'},
+  {titre: 'Novice', fichier: 'guerrier.webp'},
+  {titre: 'Intermédiaire', fichier: 'champion.webp'},
+  {titre: 'Avancé', fichier: 'maitre.webp'},
+  {titre: 'Élite', fichier: 'titan.webp'}
 ];
+// Styles d'avatar : un dossier avec les six mêmes noms de fichiers.
+window.MX_STYLES = {classique: {nom: 'Classique', dossier: 'img/'}, viking: {nom: 'Viking', dossier: 'img/viking/'}};
+window.MX_IMG = (rang, style) => (Object.hasOwn(window.MX_STYLES, style || '') ? window.MX_STYLES[style] : window.MX_STYLES.classique).dossier + window.MX_AVATARS[rang].fichier;
 window.MX_ZONES = [
   {id: 'cou', nom: 'Cou', cote: 'g', y: 55, rx: 10, aide: 'Sous la pomme d\'Adam, sans serrer.'},
   {id: 'poitrine', nom: 'Poitrine', cote: 'g', y: 104, rx: 42, aide: 'Au niveau des tétons, bras le long du corps, en expirant normalement.'},

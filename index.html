@@ -7,7 +7,9 @@
 <meta name="claude:search" content="Une app de suivi de musculation en français, au style de jeu de rôle et de BD. On y voit un personnage qui évolue avec la force, un niveau, des quêtes, des trophées, une silhouette avec les mensurations et un classement de force. Les séances viennent de Hevy, avec un mode démo.">
 <meta name="description" content="Ton suivi de musculation façon jeu de rôle, à partir de tes séances Hevy.">
 <meta name="theme-color" content="#0c0e28">
-<link rel="stylesheet" href="css/app.css?v=3">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icone.png">
+<link rel="stylesheet" href="css/app.css?v=4">
 </head>
 <body>
 <div class="sm">
@@ -271,6 +273,7 @@
   <p>Ton poids sert à situer ta force par rapport aux hommes de ton gabarit. Il reste sur cet appareil.</p>
   <label class="sm-field" for="p-prenom">Prénom<input id="p-prenom" type="text" maxlength="14" autocomplete="given-name"></label>
   <label class="sm-field" for="p-poids" style="margin-top:12px">Poids (kg)<input id="p-poids" type="text" inputmode="decimal" autocomplete="off"></label>
+  <fieldset class="jh-styles"><legend>Avatar</legend><div id="p-avatars"></div></fieldset>
   <p class="sm-msg" id="profil-msg" role="alert"></p>
   <button type="button" class="sm-btn" id="save-profil">Enregistrer</button>
   <button type="button" class="jh-ghost" id="btn-sync">Actualiser mes séances</button>
@@ -279,12 +282,12 @@
   <p class="sm-note"><a href="confidentialite.html">Confidentialité</a> · App indépendante, ni créée ni soutenue par Hevy.</p>
 </dialog>
 
-<script src="js/config.js?v=3"></script>
-<script src="js/d3.min.js?v=3"></script>
-<script src="js/moteur.js?v=3"></script>
-<script src="js/calculs.js?v=3"></script>
-<script src="js/demo.js?v=3"></script>
-<script src="js/affichage.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
+<script src="js/config.js?v=4"></script>
+<script src="js/d3.min.js?v=4"></script>
+<script src="js/moteur.js?v=4"></script>
+<script src="js/calculs.js?v=4"></script>
+<script src="js/demo.js?v=4"></script>
+<script src="js/affichage.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>

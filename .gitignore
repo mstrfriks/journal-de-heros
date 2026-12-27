@@ -2,3 +2,5 @@
 .env.*
 node_modules/
 .DS_Store
+# originaux des avatars, trop lourds pour le site
+img/*/*.png
