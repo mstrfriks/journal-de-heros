@@ -1,10 +1,10 @@
 // Petit serveur de Iron Quest (fonction Supabase).
-// Il garde le code secret de l'app et relaie trois demandes en lecture seule, sans enregistrer les séances.
+// Il garde le code secret de l'app et relaie quatre demandes en lecture seule, sans enregistrer les séances.
 // Il gère aussi les groupes privés : seuls le prénom, l'avatar, le rang et les scores y sont gardés.
 // Les jetons Hevy repartent chiffrés vers l'appareil : illisibles sans le code secret de l'app.
 const env = (k: string) => Deno.env.get(k) ?? "";
 const ORIGINES = ["https://mstrfriks.github.io"]; // seul site autorisé à appeler ce serveur
-const LECTURES: Record<string, string> = { seances: "workouts", exercices: "exercise_templates" };
+const LECTURES: Record<string, string> = { seances: "workouts", exercices: "exercise_templates", changements: "workouts/events" };
 const enc = new TextEncoder(), dec = new TextDecoder();
 
 class Refus extends Error { constructor(public code: number, m: string) { super(m); } }
@@ -104,15 +104,18 @@ async function traiter(q: Record<string, unknown>) {
   const chemin = Object.hasOwn(LECTURES, String(q.action)) ? LECTURES[String(q.action)] : null;
   const page = Number(q.page);
   if (!chemin || !Number.isInteger(page) || page < 1 || page > 1000) throw new Refus(400, "Demande inconnue");
+  const suivi = chemin === "workouts/events";
+  if (suivi && !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(String(q.depuis))) throw new Refus(400, "Date invalide");
   let s = await dechiffrer(q.session), session: string | undefined;
   if (s.x - Date.now() < 60_000) {
     s = (await jetons({ grant_type: "refresh_token", refresh_token: s.r })).s;
     session = await chiffrer(s);
   }
-  const taille = chemin === "workouts" ? 10 : 100;
-  const r = await fetch(`https://api.hevyapp.com/v1/${chemin}?page=${page}&pageSize=${taille}`, { headers: { Authorization: `Bearer ${s.a}` } });
+  const taille = chemin === "exercise_templates" ? 100 : 10, filtre = suivi ? "&since=" + encodeURIComponent(String(q.depuis)) : "";
+  const r = await fetch(`https://api.hevyapp.com/v1/${chemin}?page=${page}&pageSize=${taille}${filtre}`, { headers: { Authorization: `Bearer ${s.a}` } });
+  // Un refus sur les changements ne déconnecte pas : l'app relit alors tout, et cette lecture-là tranche.
   // La session renouvelée repart même en cas d'erreur : l'ancien jeton ne marche plus.
-  if (!r.ok) return { session, erreur: "Hevy a répondu " + r.status, code: [401, 403].includes(r.status) ? 401 : r.status === 429 ? 429 : 502 };
+  if (!r.ok) return { session, erreur: "Hevy a répondu " + r.status, code: !suivi && [401, 403].includes(r.status) ? 401 : r.status === 429 ? 429 : 502 };
   return { session, donnees: await r.json() };
 }
 

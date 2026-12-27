@@ -439,6 +439,7 @@ dash.draw('rank-detail', (el) => {
   }
   const e = l.find((v) => v.exercice !== 'Tractions' && v.serie_kg != null && v.serie_reps > 1);
   box.appendChild(node('p', 'muted', 'Ton max est estimé avec ta meilleure série des 12 derniers mois : charge × (1 + reps / 30).' + (e ? ' Au ' + e.exercice.toLowerCase() + ', ' + fmt1(e.serie_kg) + ' kg × ' + e.serie_reps + ' donne ' + fmt1(e.actuel_kg) + ' kg.' : '')));
+  if (i <= t.rang) { const b = node('button', 'jh-ghost', 'Voir la transformation'); b.type = 'button'; b.onclick = () => window.APP.transformer(i); box.appendChild(b); }
   el.replaceChildren(box);
 });
 dash.draw('xp-detail', (el) => {

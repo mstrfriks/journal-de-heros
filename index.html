@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0c0e28">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icone.png">
-<link rel="stylesheet" href="css/app.css?v=7">
+<link rel="stylesheet" href="css/app.css?v=8">
 </head>
 <body>
 <div class="sm">
@@ -292,6 +292,21 @@
   <button type="button" class="jh-ghost" data-close>Annuler</button>
 </dialog>
 
+<dialog id="dlg-rang" aria-labelledby="t-rang">
+  <div class="jh-scene">
+    <img id="rang-avant" alt=""><img id="rang-apres" alt="">
+    <svg viewBox="0 0 360 360" aria-hidden="true"><path d="M206 -10 L150 118 L192 124 L128 238 L170 244 L112 370 L236 212 L190 206 L246 104 L202 98 L254 -10 Z"/></svg>
+    <div id="rang-eclats" aria-hidden="true"></div>
+  </div>
+  <div class="jh-annonce">
+    <p class="jh-nouveau">Nouveau rang</p>
+    <h2 id="t-rang">—</h2>
+    <button type="button" class="sm-btn" id="rang-partager">Partager ma carte</button>
+    <button type="button" class="jh-ghost" data-close>Continuer</button>
+  </div>
+  <div class="jh-flash" aria-hidden="true"></div>
+</dialog>
+
 <dialog id="dlg-profil" aria-labelledby="t-profil">
   <h2 id="t-profil">Réglages</h2>
   <p>Ton poids sert à situer ta force par rapport aux hommes de ton gabarit. Il reste sur cet appareil.</p>
@@ -306,12 +321,12 @@
   <p class="sm-note"><a href="confidentialite.html">Confidentialité</a> · App indépendante, ni créée ni soutenue par Hevy.</p>
 </dialog>
 
-<script src="js/config.js?v=7"></script>
-<script src="js/d3.min.js?v=7"></script>
-<script src="js/moteur.js?v=7"></script>
-<script src="js/calculs.js?v=7"></script>
-<script src="js/demo.js?v=7"></script>
-<script src="js/affichage.js?v=7"></script>
-<script src="js/app.js?v=7"></script>
+<script src="js/config.js?v=8"></script>
+<script src="js/d3.min.js?v=8"></script>
+<script src="js/moteur.js?v=8"></script>
+<script src="js/calculs.js?v=8"></script>
+<script src="js/demo.js?v=8"></script>
+<script src="js/affichage.js?v=8"></script>
+<script src="js/app.js?v=8"></script>
 </body>
 </html>

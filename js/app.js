@@ -37,36 +37,50 @@
     if (!r.ok) { const e = new Error(j.erreur || 'Erreur ' + r.status); e.code = r.status; throw e; }
     return j;
   }
-  async function pages(action, champ, taille) {
+  async function pages(action, champ, taille, plus) {
     let tout = [], total = 1;
     for (let p = 1; p <= total && p <= 300; p++) {
-      const {donnees} = await serveur({action, page: p, session: lire('session', null)});
+      const {donnees} = await serveur({action, page: p, session: lire('session', null), ...plus});
       total = Number(donnees.page_count) || 1;
       tout = tout.concat(donnees[champ] || []);
       if (total > 1) dire(taille + ' : ' + Math.round(p / total * 100) + ' %');
     }
     return tout;
   }
+  const lignes = (w) => (w.exercises || []).flatMap((x) => (x.sets || []).map((s) => ({seance_id: w.id, debut: w.start_time, fin: w.end_time, seance: w.title, exercice: x.title, exercice_id: x.exercise_template_id, type: s.type, poids_kg: s.weight_kg == null ? null : Number(s.weight_kg), reps: s.reps == null ? null : Number(s.reps), duree_s: s.duration_seconds == null ? null : Number(s.duration_seconds)})));
+  // Seulement ce qui a changé depuis la dernière fois, ou null s'il faut tout relire.
+  async function changements() {
+    const suivi = lire('suivi', null), avant = enMemoire || lire('sets', null);
+    if (!suivi || !avant || !(Date.now() - suivi.complet < 30 * 864e5)) return null;
+    try {
+      const vus = new Set(), rows = [];
+      for (const e of await pages('changements', 'events', 'Changements', {depuis: suivi.depuis})) {
+        const id = e.type === 'deleted' ? e.id : e.workout.id;
+        if (vus.has(id)) continue; // du plus récent au plus ancien : le premier fait foi
+        vus.add(id); if (e.type !== 'deleted') rows.push(...lignes(e.workout));
+      }
+      return {rows: avant.filter((s) => !vus.has(s.seance_id)).concat(rows), complet: suivi.complet};
+    } catch (e) { if (e.code === 429) throw e; return null; }
+  }
   let enCours = false;
-  async function synchro() {
+  async function synchro(tout) {
     if (enCours || !connecte()) return;
     enCours = true; dire('Lecture de tes séances…');
     try {
-      const muscles = lire('muscles', {});
-      const seances = await pages('seances', 'workouts', 'Séances');
-      const rows = [], inconnus = new Set();
-      for (const w of seances) for (const x of w.exercises || []) {
-        if (!window.MX_MUSCLE_OF[x.exercise_template_id] && !(x.exercise_template_id in muscles)) inconnus.add(x.exercise_template_id);
-        for (const s of x.sets || []) rows.push({seance_id: w.id, debut: w.start_time, fin: w.end_time, seance: w.title, exercice: x.title, exercice_id: x.exercise_template_id, type: s.type, poids_kg: s.weight_kg == null ? null : Number(s.weight_kg), reps: s.reps == null ? null : Number(s.reps), duree_s: s.duration_seconds == null ? null : Number(s.duration_seconds)});
-      }
-      if (inconnus.size) {
+      const muscles = lire('muscles', {}), debut = Date.now();
+      const r = (tout !== true && await changements()) || {rows: (await pages('seances', 'workouts', 'Séances')).flatMap(lignes), complet: debut};
+      if (r.rows.some((s) => !window.MX_MUSCLE_OF[s.exercice_id] && !(s.exercice_id in muscles))) {
         for (const t of await pages('exercices', 'exercise_templates', 'Exercices')) muscles[t.id] = GROUPES[t.primary_muscle_group] || null;
         ecrire('muscles', muscles);
       }
-      apprendre(muscles); enMemoire = ecrire('sets', rows) ? null : rows; charger();
-      dire(seances.length + (seances.length > 1 ? ' séances à jour' : ' séance à jour'));
+      apprendre(muscles); enMemoire = ecrire('sets', r.rows) ? null : r.rows; charger();
+      // un jour de marge, au cas où l'horloge du téléphone est décalée
+      if (enMemoire) effacer('suivi'); else ecrire('suivi', {depuis: new Date(debut - 864e5).toISOString(), complet: r.complet});
+      feter();
+      const n = new Set(r.rows.map((s) => s.seance_id)).size;
+      dire(n + (n > 1 ? ' séances à jour' : ' séance à jour'));
     } catch (e) {
-      if (e.code === 401) { enMemoire = null; ['session', 'sets'].forEach(effacer); charger(); dire('Connexion à Hevy terminée. Reconnecte-toi pour actualiser.'); }
+      if (e.code === 401) { enMemoire = null; ['session', 'sets', 'suivi'].forEach(effacer); charger(); dire('Connexion à Hevy terminée. Reconnecte-toi pour actualiser.'); }
       else if (e.code === 429) dire('Hevy limite les demandes. Réessaie dans 5 minutes.');
       else dire('Lecture impossible pour le moment. Tes dernières données restent affichées.');
     }
@@ -91,6 +105,7 @@
     dire('Connexion…');
     try {
       const j = await serveur({action: 'connexion', code: q.get('code')});
+      effacer('suivi'); // peut-être un autre compte : on relit tout
       if (!lire('profil', null)) ecrire('profil', {prenom: String(j.pseudo || '').slice(0, 14), poids: null});
       charger(); reglages('Vérifie ton prénom et ajoute ton poids pour voir ton rang.');
     } catch (e) { dire('La connexion à Hevy a échoué. Réessaie.'); }
@@ -117,8 +132,10 @@
     const jour = d3.timeFormat('%Y-%m-%d')(new Date()), l = connecte() ? lire('mesures', []) : mesuresDemo;
     if ((un('corps_last') || {}).poids_kg !== poids) window.APP.enregistrerMesure({...(l.find((m) => m.date === jour) || {date: jour}), poids});
     $('dlg-profil').close(); charger(); partager();
+    // un rang qui change avec le poids saisi n'est pas une victoire : pas d'animation
+    if (connecte() && (enMemoire || lire('sets', null)) && un('titre')) ecrire('rangVu', un('titre').rang);
   };
-  $('btn-sync').onclick = () => { $('dlg-profil').close(); synchro(); };
+  $('btn-sync').onclick = () => { $('dlg-profil').close(); synchro(true); };
   let sur = false;
   $('btn-off').onclick = async () => {
     if (!sur) { sur = true; $('btn-off').textContent = 'Appuie encore pour tout effacer'; setTimeout(() => { sur = false; $('btn-off').textContent = 'Déconnecter et effacer mes données'; }, 5000); return; }
@@ -126,7 +143,7 @@
       try { await serveur({action: 'groupe_quitter', jeton: lire('groupe', null).jeton}); }
       catch (e) { $('profil-msg').textContent = 'Tes scores n\'ont pas pu être retirés du groupe. Rien n\'est effacé : réessaie dans un instant.'; return; }
     }
-    enMemoire = null; ['session', 'sets', 'profil', 'mesures', 'muscles', 'groupe', 'invitation'].forEach(effacer); $('dlg-profil').close(); charger();
+    enMemoire = null; ['session', 'sets', 'profil', 'mesures', 'muscles', 'groupe', 'invitation', 'rangVu', 'suivi'].forEach(effacer); $('dlg-profil').close(); charger();
     dire('Données effacées. Pour couper aussi l\'accès : Hevy, réglages, « Apps and AI plugins ».');
   };
   document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });
@@ -173,6 +190,35 @@
       return carte;
     }));
   }
+
+  // ---- Passage de rang
+  async function transformer(de, vers, partage) {
+    const d = $('dlg-rang'), style = moi().avatar, avant = $('rang-avant'), apres = $('rang-apres');
+    avant.src = window.MX_IMG(de, style); apres.src = window.MX_IMG(vers, style); apres.alt = 'Ton avatar, ' + window.MX_AVATARS[vers].titre;
+    await Promise.all([avant, apres].map((i) => i.decode().catch(() => {})));
+    if (d.open) return;
+    $('t-rang').textContent = window.MX_AVATARS[vers].titre; $('rang-partager').hidden = !partage;
+    $('rang-eclats').replaceChildren(...Array.from({length: 18}, (_, i) => {
+      const s = el('i'), a = i / 18 * Math.PI * 2, r = 130 + (i * 53) % 90;
+      s.style.setProperty('--x', Math.round(Math.cos(a) * r) + 'px'); s.style.setProperty('--y', Math.round(Math.sin(a) * r) + 'px'); return s;
+    }));
+    d.showModal();
+  }
+  function feter() {
+    const t = un('titre');
+    if (!connecte() || !t) return;
+    const ouvert = document.querySelector('dialog[open]');
+    if (ouvert) { ouvert.addEventListener('close', () => setTimeout(feter), {once: true}); return; }
+    const vu = lire('rangVu', null);
+    ecrire('rangVu', vu == null ? t.rang : Math.max(vu, t.rang));
+    if (vu != null && t.rang > vu) transformer(vu, t.rang, true);
+  }
+  window.APP.transformer = (rang) => transformer(rang - 1, rang, false);
+  $('rang-partager').onclick = () => {
+    $('dlg-rang').close(); document.querySelector('[data-tab="heros"]').click();
+    if ($('carte').hidden) $('btn-carte').click();
+    $('btn-carte').scrollIntoView({block: 'start'});
+  };
 
   // ---- Groupe privé
   const garder = (g, plus) => { const n = {...lire('groupe', {}), ...plus, nom: g.nom, membres: g.membres}; if (!ecrire('groupe', n)) throw new Error('stockage indisponible'); classement(); };

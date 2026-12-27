@@ -218,3 +218,27 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .jh-style input { position: absolute; opacity: 0; } .jh-style img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; } .jh-style span { display: block; padding: 6px; }
 .jh-style:has(input:checked) { border-color: #f8b133; color: #f8b133; } .jh-style:has(input:focus-visible) { outline: 2px solid #fff7e6; outline-offset: 2px; }
 .jh-groupe { margin: 8px 0 0; } .jh-groupe b { font-size: 20px; } .jh-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; } .jh-duo button { margin: 0; } #groupe-msg { overflow-wrap: anywhere; } #groupe-msg:empty { display: none; }
+/* Passage de rang : l'état de base est l'état final, pour rester correct sans animation */
+#dlg-rang { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden auto; background: radial-gradient(circle at 50% 35%, #4a2388, #0c0e28 65%); }
+#dlg-rang[open] { display: grid; align-content: safe center; }
+.jh-scene { position: relative; width: min(100vw, 62dvh); aspect-ratio: 1; margin: 0 auto; }
+.jh-scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.jh-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: #ffe08a; stroke: #f79f1f; stroke-width: 4; opacity: 0; filter: drop-shadow(0 0 14px #f8b133); }
+#rang-avant { opacity: 0; }
+#rang-eclats i { position: absolute; left: 50%; top: 45%; width: 9px; height: 9px; background: #f8b133; opacity: 0; transform: rotate(45deg); }
+.jh-flash { position: fixed; inset: 0; background: #ffe9b0; opacity: 0; pointer-events: none; }
+.jh-annonce { position: relative; max-width: 420px; margin: -34px auto 0; padding: 0 20px 28px; text-align: center; }
+.jh-nouveau { margin: 0; color: #cdc8e2; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+#t-rang { display: inline-block; margin: 6px 0 4px; padding: 4px 26px; font-size: clamp(22px, 8vw, 42px); line-height: 1.15; color: #1a1030; background: linear-gradient(100deg, #ffd05c, #f79f1f); clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+#dlg-rang[open] #rang-avant { animation: jh-tremble 1.2s ease-in both; } #dlg-rang[open] #rang-apres { animation: jh-arrive .8s 1.2s cubic-bezier(.2, 1.3, .4, 1) both; }
+#dlg-rang[open] .jh-scene svg { animation: jh-eclair .6s 1.05s both; } #dlg-rang[open] .jh-flash { animation: jh-flash .8s 1.1s both; }
+#dlg-rang[open] #rang-eclats i { animation: jh-eclat 1s 1.2s ease-out both; }
+#dlg-rang[open] .jh-nouveau { animation: jh-monte .4s 1.7s both; } #dlg-rang[open] #t-rang { animation: jh-tampon .45s 1.9s cubic-bezier(.2, 1.4, .4, 1) both; } #dlg-rang[open] .jh-annonce button { animation: jh-monte .4s 2.4s both; }
+@keyframes jh-tremble { 0% { opacity: 1; transform: none; filter: none; } 30% { transform: translateX(-3px); } 40% { transform: translateX(4px); } 50% { transform: translateX(-6px) scale(1.01); } 60% { transform: translateX(7px) scale(1.02); } 70% { transform: translateX(-9px) scale(1.03); } 80% { transform: translateX(9px) scale(1.04); } 90% { transform: translateX(-10px) scale(1.05); } 99% { opacity: 1; filter: brightness(2) saturate(.4); } 100% { opacity: 0; } }
+@keyframes jh-arrive { from { opacity: 0; transform: scale(1.35); filter: brightness(2.2); } 30% { opacity: 1; } to { opacity: 1; transform: none; filter: none; } }
+@keyframes jh-eclair { from { opacity: 0; transform: translateY(-40%); } 25%, 60% { opacity: 1; transform: none; } to { opacity: 0; } }
+@keyframes jh-flash { from { opacity: 0; } 20% { opacity: .75; } to { opacity: 0; } }
+@keyframes jh-eclat { from { opacity: 0; transform: rotate(45deg); } 5% { opacity: 1; } to { opacity: 0; transform: translate(var(--x), var(--y)) rotate(200deg) scale(.4); } }
+@keyframes jh-tampon { from { opacity: 0; transform: scale(2.4) rotate(-6deg); } to { opacity: 1; transform: none; } }
+@keyframes jh-monte { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (max-width: 340px) { .sm-tab { font-size: 13px; } }
