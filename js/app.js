@@ -1,0 +1,189 @@
+// Connexion à Hevy, réglages, carte à partager et aperçu du duel.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const lire = (k, def) => { try { return JSON.parse(localStorage.getItem('jh.' + k)) ?? def; } catch (e) { return def; } };
+  const ecrire = (k, v) => { try { localStorage.setItem('jh.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  const effacer = (k) => { try { localStorage.removeItem('jh.' + k); } catch (e) { /* rien à effacer */ } };
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const un = (id) => dash.data(id).data[0];
+  const conf = window.CONFIG || {}, pret = Boolean(conf.clientId && conf.serveur);
+  const connecte = () => Boolean(lire('session', null));
+
+  // ---- Données
+  const demo = window.DEMO();
+  let mesuresDemo = demo.mesures, enMemoire = null; // enMemoire : séances trop lourdes pour le stockage du téléphone
+  function charger() {
+    const ok = connecte();
+    $('demo-tag').hidden = ok; $('btn-connect').hidden = ok; $('btn-sync').hidden = !ok; $('btn-off').hidden = !ok;
+    dash.source(ok
+      ? {sets: enMemoire || lire('sets', []), profil: lire('profil', null) ? [lire('profil', null)] : [], mesures: lire('mesures', [])}
+      : {sets: demo.sets, profil: demo.profil, mesures: mesuresDemo});
+    duel();
+  }
+  window.APP = {enregistrerMesure(doc) {
+    const l = (connecte() ? lire('mesures', []) : mesuresDemo).filter((m) => m.date !== doc.date).concat(doc);
+    if (!connecte()) mesuresDemo = l; else if (!ecrire('mesures', l)) throw new Error('stockage indisponible');
+    dash.source({mesures: l});
+  }};
+
+  // ---- Hevy
+  const GROUPES = {chest: 'Pectoraux', shoulders: 'Épaules', lats: 'Dos', upper_back: 'Dos', lower_back: 'Dos', traps: 'Dos', biceps: 'Bras', triceps: 'Bras', forearms: 'Bras', abdominals: 'Abdos', quadriceps: 'Quadriceps', abductors: 'Quadriceps', adductors: 'Quadriceps', hamstrings: 'Ischios & fessiers', glutes: 'Ischios & fessiers', calves: 'Mollets'};
+  const apprendre = (g) => { for (const id in g) if (!window.MX_MUSCLE_OF[id]) window.MX_MUSCLE_OF[id] = g[id]; };
+  const dire = (t) => { $('sync-msg').textContent = t; };
+  async function serveur(corps) {
+    const r = await fetch(conf.serveur, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corps)});
+    const j = await r.json().catch(() => ({}));
+    if (j.session) ecrire('session', j.session); // le jeton Hevy ne sert qu'une fois : on garde tout de suite le nouveau
+    if (!r.ok) { const e = new Error(j.erreur || 'Erreur ' + r.status); e.code = r.status; throw e; }
+    return j;
+  }
+  async function pages(action, champ, taille) {
+    let tout = [], total = 1;
+    for (let p = 1; p <= total && p <= 300; p++) {
+      const {donnees} = await serveur({action, page: p, session: lire('session', null)});
+      total = Number(donnees.page_count) || 1;
+      tout = tout.concat(donnees[champ] || []);
+      if (total > 1) dire(taille + ' : ' + Math.round(p / total * 100) + ' %');
+    }
+    return tout;
+  }
+  let enCours = false;
+  async function synchro() {
+    if (enCours || !connecte()) return;
+    enCours = true; dire('Lecture de tes séances…');
+    try {
+      const muscles = lire('muscles', {});
+      const seances = await pages('seances', 'workouts', 'Séances');
+      const rows = [], inconnus = new Set();
+      for (const w of seances) for (const x of w.exercises || []) {
+        if (!window.MX_MUSCLE_OF[x.exercise_template_id] && !(x.exercise_template_id in muscles)) inconnus.add(x.exercise_template_id);
+        for (const s of x.sets || []) rows.push({seance_id: w.id, debut: w.start_time, fin: w.end_time, seance: w.title, exercice: x.title, exercice_id: x.exercise_template_id, type: s.type, poids_kg: s.weight_kg == null ? null : Number(s.weight_kg), reps: s.reps == null ? null : Number(s.reps), duree_s: s.duration_seconds == null ? null : Number(s.duration_seconds)});
+      }
+      if (inconnus.size) {
+        for (const t of await pages('exercices', 'exercise_templates', 'Exercices')) muscles[t.id] = GROUPES[t.primary_muscle_group] || null;
+        ecrire('muscles', muscles);
+      }
+      apprendre(muscles); enMemoire = ecrire('sets', rows) ? null : rows; charger();
+      dire(seances.length + (seances.length > 1 ? ' séances à jour' : ' séance à jour'));
+    } catch (e) {
+      if (e.code === 401) { enMemoire = null; ['session', 'sets'].forEach(effacer); charger(); dire('Connexion à Hevy terminée. Reconnecte-toi pour actualiser.'); }
+      else if (e.code === 429) dire('Hevy limite les demandes. Réessaie dans 5 minutes.');
+      else dire('Lecture impossible pour le moment. Tes dernières données restent affichées.');
+    }
+    enCours = false;
+  }
+  const retour = () => location.origin + location.pathname;
+  $('btn-connect').onclick = () => { $('connect-msg').textContent = pret ? '' : 'La connexion s\'activera une fois l\'app déclarée chez Hevy. En attendant, tu es en mode démo.'; $('go-connect').disabled = !pret; $('dlg-connect').showModal(); };
+  $('go-connect').onclick = () => {
+    const etat = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    sessionStorage.setItem('jh.etat', etat);
+    location.href = 'https://hevy.com/oauth/authorize?' + new URLSearchParams({client_id: conf.clientId, redirect_uri: retour(), state: etat});
+  };
+  async function revenirDeHevy() {
+    const q = new URLSearchParams(location.search);
+    if (!q.has('code') && !q.has('error')) return;
+    let attendu = null; try { attendu = sessionStorage.getItem('jh.etat'); sessionStorage.removeItem('jh.etat'); } catch (e) { /* refusé plus bas */ }
+    history.replaceState(null, '', retour());
+    if (q.has('error')) return dire('Connexion annulée.');
+    if (!attendu || q.get('state') !== attendu) return dire('Connexion interrompue. Réessaie.');
+    dire('Connexion…');
+    try {
+      const j = await serveur({action: 'connexion', code: q.get('code')});
+      if (!lire('profil', null)) ecrire('profil', {prenom: String(j.pseudo || '').slice(0, 14), poids: null});
+      charger(); reglages('Vérifie ton prénom et ajoute ton poids pour voir ton rang.');
+    } catch (e) { dire('La connexion à Hevy a échoué. Réessaie.'); }
+  }
+
+  // ---- Réglages
+  function reglages(msg) {
+    const p = connecte() ? lire('profil', {}) || {} : demo.profil[0];
+    $('p-prenom').value = p.prenom || ''; $('p-poids').value = p.poids ? String(p.poids).replace('.', ',') : '';
+    $('profil-msg').textContent = typeof msg === 'string' ? msg : ''; $('dlg-profil').showModal();
+  }
+  $('btn-reglages').onclick = reglages;
+  $('save-profil').onclick = () => {
+    const poids = Number($('p-poids').value.trim().replace(',', '.')), prenom = $('p-prenom').value.trim();
+    if (!prenom || !(poids >= 30 && poids <= 250)) { $('profil-msg').textContent = 'Il faut un prénom et un poids entre 30 et 250 kg.'; return; }
+    if (connecte()) ecrire('profil', {prenom, poids}); else demo.profil = [{prenom, poids}];
+    // un nouveau poids devient aussi la mesure du jour, pour rester le plus récent
+    const jour = d3.timeFormat('%Y-%m-%d')(new Date()), l = connecte() ? lire('mesures', []) : mesuresDemo;
+    if ((un('corps_last') || {}).poids_kg !== poids) window.APP.enregistrerMesure({...(l.find((m) => m.date === jour) || {date: jour}), poids});
+    $('dlg-profil').close(); charger();
+  };
+  $('btn-sync').onclick = () => { $('dlg-profil').close(); synchro(); };
+  let sur = false;
+  $('btn-off').onclick = () => {
+    if (!sur) { sur = true; $('btn-off').textContent = 'Appuie encore pour tout effacer'; setTimeout(() => { sur = false; $('btn-off').textContent = 'Déconnecter et effacer mes données'; }, 5000); return; }
+    enMemoire = null; ['session', 'sets', 'profil', 'mesures', 'muscles'].forEach(effacer); $('dlg-profil').close(); charger();
+    dire('Données effacées. Pour couper aussi l\'accès : Hevy, réglages, « Apps and AI plugins ».');
+  };
+  document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });
+
+  // ---- Moi, en quelques chiffres
+  function moi() {
+    const p = un('profil') || {}, h = un('hero') || {niveau: 1}, t = un('titre') || {rang: 0, titre: 'Non classé'}, st = un('streak') || {semaines: 0};
+    const lundi = d3.timeFormat('%Y-%m-%d')(d3.timeMonday.floor(new Date()));
+    const n = dash.data('sessions').data.filter((s) => s.date >= lundi).length, rec = dash.data('records').data, recS = rec.filter((r) => r.date >= lundi).length;
+    const trois = dash.data('levels').data.filter((l) => l.exercice !== 'Développé militaire');
+    return {nom: p.prenom || 'Héros', niveau: h.niveau, rang: t.rang, titre: t.titre, serie: st.semaines, xp: n * 100 + recS * 50 + (n >= window.MX_WEEK_GOAL ? 150 : 0), force: Math.round(d3.mean(trois, (l) => l.part_pct) || 0), record: rec[rec.length - 1]};
+  }
+
+  // ---- Duel (aperçu)
+  let mode = 'semaine';
+  const AIDE = {semaine: 'XP gagnée depuis lundi. Tout le monde repart de zéro chaque semaine.', force: 'Moyenne au squat, au couché et au soulevé de terre, en pourcentage du palier Élite pour ton poids.', serie: 'Semaines d\'affilée avec au moins 2 séances.'};
+  function duel() {
+    const cle = {semaine: 'xp', force: 'force', serie: 'serie'}[mode];
+    const l = [{...moi(), moi: true}, ...window.RIVAUX].sort((a, b) => b[cle] - a[cle]), max = Math.max(1, l[0][cle]);
+    $('duel-aide').textContent = AIDE[mode];
+    $('duel-liste').replaceChildren(...l.map((j, i) => {
+      const box = el('div', 'jh-duel' + (j.moi ? ' moi' : '')), im = el('img'), c = el('div'), li = el('div', 'l'), m = el('div', 'sm-meter'), b = el('span');
+      im.src = window.MX_AVATARS[j.rang].img; im.alt = window.MX_AVATARS[j.rang].titre;
+      li.append(el('b', '', j.nom), el('b', '', mode === 'semaine' ? j.xp + ' XP' : mode === 'force' ? j.force + ' %' : j.serie + ' sem.'));
+      b.style.width = j[cle] / max * 100 + '%'; b.style.background = j.moi ? '#f8b133' : '#ab7bf5'; m.appendChild(b);
+      c.append(li, m, el('div', 'sm-note', window.MX_AVATARS[j.rang].titre));
+      box.append(el('div', 'pos', l.findIndex((x) => x[cle] === j[cle]) + 1), im, c); return box;
+    }));
+  }
+  document.querySelectorAll('#duel-modes button').forEach((b) => { b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('#duel-modes button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); duel(); }; });
+
+  // ---- Carte à partager
+  async function carte() {
+    const m = moi(), W = 1080, H = 1350, c = el('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'), im = new Image(); im.src = window.MX_AVATARS[m.rang].img; await im.decode();
+    const police = (t, gras) => { g.font = (gras ? 'italic 800 ' : '600 ') + t + 'px Inter, "Segoe UI", system-ui, sans-serif'; };
+    const texte = (t, x, y, taille, col, gras, maxi) => { let k = taille; police(k, gras); while (maxi && g.measureText(t).width > maxi && k > 20) police(--k, gras); g.fillStyle = col; g.fillText(t, x, y); };
+    g.fillStyle = '#0c0e28'; g.fillRect(0, 0, W, H); g.drawImage(im, 0, 0, W, W);
+    let d = g.createLinearGradient(0, 480, 0, 1000); d.addColorStop(0, 'rgba(20,18,64,0)'); d.addColorStop(1, '#1b1a4c'); g.fillStyle = d; g.fillRect(0, 480, W, 520);
+    g.fillStyle = '#1b1a4c'; g.fillRect(0, 1000, W, 350);
+    texte(m.nom.toUpperCase(), 60, 890, 130, '#fff7e6', true, 680);
+    police(46, true); const tw = g.measureText(m.titre.toUpperCase()).width;
+    g.fillStyle = '#f8b133'; g.beginPath(); g.moveTo(76, 920); g.lineTo(60 + tw + 60, 920); g.lineTo(44 + tw + 60, 990); g.lineTo(60, 990); g.fill();
+    texte(m.titre.toUpperCase(), 88, 971, 46, '#1a1030', true);
+    d = g.createLinearGradient(800, 740, 1000, 980); d.addColorStop(0, '#ffe08a'); d.addColorStop(1, '#f79f1f'); g.fillStyle = d;
+    g.beginPath(); [[910, 740], [1020, 802], [1020, 928], [910, 990], [800, 928], [800, 802]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill();
+    g.textAlign = 'center'; texte('Niveau', 910, 825, 32, '#1a1030'); texte(String(m.niveau), 910, 930, 104, '#1a1030', true, 180);
+    [['Cette semaine', '+' + m.xp + ' XP'], ['Série', m.serie + ' sem.'], ['Force', m.force + ' %']].forEach(([a, b], i) => { const x = 60 + i * 330; g.fillStyle = '#0f1130'; g.beginPath(); g.roundRect(x, 1040, 300, 140, 22); g.fill(); texte(a, x + 150, 1088, 28, '#b9b4d3'); texte(b, x + 150, 1150, 52, '#f8b133', true, 270); });
+    g.textAlign = 'left';
+    if (m.record) texte('Dernier record : ' + m.record.exercice + ', ' + String(m.record.charge_kg).replace('.', ',') + ' kg × ' + m.record.reps, 60, 1246, 36, '#fff7e6', false, 960);
+    texte('Journal de héros' + (connecte() ? '' : ' · démo'), 60, 1305, 28, '#b9b4d3');
+    return c;
+  }
+  $('btn-carte').onclick = async () => {
+    const box = $('carte');
+    if (!box.hidden) { box.hidden = true; return; }
+    try {
+      const c = await carte(), im = el('img'); im.src = c.toDataURL('image/png'); im.alt = 'Ta carte à partager';
+      const blob = await new Promise((r) => c.toBlob(r, 'image/png')), f = new File([blob], 'ma-carte.png', {type: 'image/png'});
+      let peut = false; try { peut = Boolean(navigator.canShare && navigator.canShare({files: [f]})); } catch (e) { /* non pris en charge */ }
+      box.replaceChildren(im);
+      if (peut) { const b = el('button', 'sm-btn', 'Envoyer'); b.type = 'button'; b.onclick = () => navigator.share({files: [f]}).catch(() => {}); box.appendChild(b); }
+      box.appendChild(el('p', 'muted', 'Tu peux aussi garder l\'appui sur l\'image pour l\'enregistrer ou la copier.'));
+    } catch (e) { box.replaceChildren(el('p', '', 'La carte n\'a pas pu être créée. Recharge la page et réessaie.')); }
+    box.hidden = false;
+  };
+
+  apprendre(lire('muscles', {}));
+  charger();
+  revenirDeHevy().then(synchro);
+  $('dlg-profil').addEventListener('close', () => { if (connecte() && !lire('sets', null)) synchro(); });
+})();

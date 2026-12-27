@@ -1,0 +1,28 @@
+# Journal de héros
+
+Suivi de musculation façon jeu de rôle, à partir des séances Hevy. App indépendante, ni créée ni soutenue par Hevy.
+
+Sans réglage, l'app tourne en mode démo avec des données inventées.
+
+## Mise en ligne
+
+1. **GitHub** : mets ces fichiers dans un dépôt, puis active Pages (Settings > Pages > branche `main`). Note l'adresse, par exemple `https://mstrfriks.github.io/journal-de-heros/`.
+2. **Hevy** : sur https://developers.hevy.com/apps, crée une app OAuth (il faut Hevy Pro).
+   - Redirect URI : l'adresse exacte de la page, barre finale comprise.
+   - Scopes : `read-workout` et `read-exercise`, rien d'autre.
+3. **Supabase** : déploie `supabase/functions/hevy` sans vérification de JWT (`--no-verify-jwt`), puis ajoute ces secrets :
+   - `HEVY_CLIENT_ID` et `HEVY_CLIENT_SECRET` : donnés par Hevy.
+   - `CLE_SESSION` : une longue suite aléatoire d'au moins 32 caractères.
+   - `ORIGINES` : l'adresse du site sans chemin, par exemple `https://mstrfriks.github.io`.
+4. Dans `js/config.js`, mets le client ID et l'adresse de la fonction. **Jamais le client secret.**
+5. Avant d'inviter d'autres personnes, mets un nom et un contact privé dans `confidentialite.html`.
+
+Avant d'ouvrir l'app à d'autres personnes, demande la validation de Hevy depuis leur portail.
+
+## Fichiers
+
+- `js/calculs.js` : séances, records, XP, rangs, quêtes, trophées
+- `js/affichage.js` : dessins de la page
+- `js/app.js` : connexion, réglages, carte à partager, aperçu du duel
+- `js/demo.js` : données inventées
+- `supabase/functions/hevy/index.ts` : petit serveur, n'enregistre rien

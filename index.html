@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journal de héros</title>
+<meta name="claude:search" content="Une app de suivi de musculation en français, au style de jeu de rôle et de BD. On y voit un personnage qui évolue avec la force, un niveau, des quêtes, des trophées, une silhouette avec les mensurations et un duel. Les séances viennent de Hevy, avec un mode démo.">
+<meta name="description" content="Ton suivi de musculation façon jeu de rôle, à partir de tes séances Hevy.">
+<meta name="theme-color" content="#0c0e28">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="sm">
+  <header class="sm-head" id="intro">
+    <div class="sm-eyebrow">Compatible avec Hevy</div>
+    <h1 class="sm-title">Journal de héros</h1>
+    <p class="sm-lead" id="takeaway">Sur les 30 derniers jours : <b data-draw="k-s30-lead" class="dash-skeleton">—</b> séances. Sur les 4 dernières semaines : <b data-draw="k-sets-lead" class="dash-skeleton">—</b> séries de travail par semaine.</p>
+    <div class="jh-bar"><span class="jh-demo" id="demo-tag" hidden>Démo : données inventées</span><span class="sm-note" id="sync-msg" role="status"></span><button type="button" class="sm-link" id="btn-reglages">Réglages</button></div>
+    <button type="button" class="sm-btn" id="btn-connect">Connecter mon Hevy</button>
+  </header>
+
+  <nav class="sm-tabs" role="tablist" aria-label="Pages">
+    <button type="button" class="sm-tab" role="tab" data-tab="heros" aria-selected="true" aria-controls="heros">Héros</button>
+    <button type="button" class="sm-tab" role="tab" data-tab="corps" aria-selected="false" aria-controls="corps">Corps</button>
+    <button type="button" class="sm-tab" role="tab" data-tab="duel" aria-selected="false" aria-controls="duel">Duel</button>
+    <button type="button" class="sm-tab" role="tab" data-tab="stats" aria-selected="false" aria-controls="stats">Stats</button>
+  </nav>
+
+  <div class="sm-page" id="heros" role="tabpanel">
+  <section class="sm-card sm-char" id="card-hero">
+    <div class="sm-char-top">
+      <button type="button" class="sm-ava js-xp" aria-expanded="false" aria-controls="xp-detail" aria-label="Voir comment le niveau est calculé"><span class="sm-ava-img" data-draw="avatar"></span><span class="sm-crest"><span class="sm-crest-k">Niv.</span><span class="sm-crest-n" data-draw="xp-level">—</span></span></button>
+      <div class="sm-char-id">
+        <div class="sm-char-name" data-draw="prenom">—</div>
+        <div class="sm-char-title" data-draw="rank-title">—</div>
+      </div>
+      <div class="sm-char-tot"><b data-draw="xp-total">—</b> XP</div>
+    </div>
+    <div class="sm-xp-cap"><span>Assiduité</span><button type="button" class="sm-link js-xp" aria-expanded="false" aria-controls="xp-detail">Comment c'est calculé ?</button></div>
+    <div class="sm-xp" data-draw="xp-bar"></div>
+    <div class="sm-xp-row"><span><span data-draw="xp-in">—</span> / <span data-draw="xp-need">—</span> XP</span><span>Encore <span data-draw="xp-left">—</span> XP avant le niveau suivant</span></div>
+    <div class="sm-panel" id="xp-detail" hidden><div data-draw="xp-detail"></div></div>
+    <button type="button" class="sm-btn jh-share" id="btn-carte">Partager ma carte</button>
+    <div class="sm-panel" id="carte" hidden></div>
+    <div class="sm-stats" data-draw="stats"></div>
+    <h3 class="sm-h3">Rang de force</h3>
+    <p class="sm-sub" data-draw="next-rank">—</p>
+    <div class="sm-evo" data-draw="evolution"></div>
+    <p class="sm-note">Touche un avatar pour voir ce qu'il demande.</p>
+    <div data-draw="rank-detail" aria-live="polite"></div>
+  </section>
+  <section class="sm-card sm-win" id="card-bilan">
+    <div class="sm-eyebrow">Dernière séance · <span data-draw="bilan-date">—</span></div>
+    <div class="sm-win-name" data-draw="bilan-title">—</div>
+    <p class="sm-win-why" data-draw="bilan-sum">—</p>
+    <div data-draw="bilan-list"></div>
+  </section>
+  <section class="sm-card" id="card-coince">
+    <h2 class="sm-h2">Ce qui coince</h2>
+    <div data-draw="coince"></div>
+  </section>
+  <section class="sm-card sm-next" id="card-next">
+    <h2 class="sm-h2">Prochaine séance</h2>
+    <p class="sm-win-why" data-draw="next-line">—</p>
+  </section>
+  <section class="sm-card" id="card-quests">
+    <h2 class="sm-h2">Quêtes de la semaine</h2>
+    <p class="sm-sub">Du lundi au dimanche.</p>
+    <div data-draw="quests"></div>
+  </section>
+  </div>
+
+  <div class="sm-page" id="corps" role="tabpanel" hidden>
+  <section class="sm-card" id="card-mensurations">
+    <h2 class="sm-h2">Mon corps</h2>
+    <p class="sm-sub">Dernières mensurations en cm et écart avec la mesure d'avant. Touche une zone pour voir son historique.</p>
+    <p class="jh-poids">Poids : <b data-draw="poids">—</b></p>
+    <div class="sm-figure" data-draw="figure"></div>
+    <div class="sm-zone" data-draw="zone"></div>
+    <details class="sm-form" id="mes-details">
+      <summary>Ajouter mes mesures</summary>
+      <p class="sm-sub">Au repos, le matin, mètre à plat sans serrer. Laisse vide ce que tu n'as pas mesuré. Reprendre la même date corrige les valeurs.</p>
+      <div class="sm-fields">
+        <label class="sm-field" for="m-date">Date<input id="m-date" type="date" min="2020-01-01" max="2099-12-31"></label>
+        <label class="sm-field" for="m-poids">Poids (kg)<input id="m-poids" data-zone="poids" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label class="sm-field" for="m-cou">Cou (cm)<input id="m-cou" data-zone="cou" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label class="sm-field" for="m-epaules">Épaules (cm)<input id="m-epaules" data-zone="epaules" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label class="sm-field" for="m-poitrine">Poitrine (cm)<input id="m-poitrine" data-zone="poitrine" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label class="sm-field" for="m-bras">Bras (cm)<input id="m-bras" data-zone="bras" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label class="sm-field" for="m-taille">Taille (cm)<input id="m-taille" data-zone="taille" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label class="sm-field" for="m-hanches">Hanches (cm)<input id="m-hanches" data-zone="hanches" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label class="sm-field" for="m-cuisse">Cuisse (cm)<input id="m-cuisse" data-zone="cuisse" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label class="sm-field" for="m-mollet">Mollet (cm)<input id="m-mollet" data-zone="mollet" type="text" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <button type="button" class="sm-btn" id="mes-save">Enregistrer</button>
+      <p class="sm-msg sm-up" id="mes-ok" role="status" hidden>Mesures enregistrées.</p>
+      <p class="sm-msg sm-down" id="mes-bad" role="alert" hidden>Vérifie la date et les valeurs : il faut au moins une mesure, entre 10 et 250.</p>
+      <p class="sm-msg sm-down" id="mes-ko" role="alert" hidden>L'enregistrement a échoué. Réessaie dans un instant.</p>
+    </details>
+  </section>
+  </div>
+
+  <div class="sm-page" id="duel" role="tabpanel" hidden>
+  <section class="sm-card">
+    <h2 class="sm-h2">Duel</h2>
+    <p class="sm-sub"><span class="jh-demo">Aperçu</span> Les adversaires sont inventés. Le vrai duel arrivera quand Hevy aura validé le partage de scores.</p>
+    <div class="jh-seg" id="duel-modes">
+      <button type="button" data-mode="semaine" aria-pressed="true">Semaine</button>
+      <button type="button" data-mode="force" aria-pressed="false">Force</button>
+      <button type="button" data-mode="serie" aria-pressed="false">Régularité</button>
+    </div>
+    <p class="sm-note" id="duel-aide">XP gagnée depuis lundi. Tout le monde repart de zéro chaque semaine.</p>
+    <div id="duel-liste"></div>
+  </section>
+  </div>
+
+  <div class="sm-page" id="stats" role="tabpanel" hidden>
+  <div class="sm-grid2">
+    <div class="sm-card" id="card-streak">
+      <h2 class="sm-h2">Série en cours</h2>
+      <p class="sm-sub">Semaines d'affilée avec au moins <span data-draw="goal-week">—</span> séances de muscu, du lundi au dimanche. Un joker par mois rattrape une semaine manquée.</p>
+      <div class="sm-streak"><span class="sm-streak-n" data-draw="streak-n">—</span><span data-draw="streak-unit">—</span></div>
+      <p class="sm-win-why" data-draw="streak-msg">—</p>
+      <div class="sm-weeks" data-draw="streak-weeks"></div>
+    </div>
+  <section class="sm-card" id="card-level">
+    <h2 class="sm-h2">Rangs de force</h2>
+    <p class="sm-sub" data-draw="level-sub">—</p>
+    <div data-draw="levels"></div>
+    <p class="sm-note">Repères : <a href="https://strengthlevel.com/strength-standards" target="_blank" rel="noopener noreferrer">Strength Level</a> (utilisateurs du site, pas la population générale).</p>
+  </section>
+  </div>
+  <section class="sm-card" id="card-trophies">
+    <h2 class="sm-h2">Trophées <span class="sm-pill"><span data-draw="tro-n">—</span></span></h2>
+    <p class="sm-sub">En doré, ceux que tu as gagnés. En gris, les prochains.</p>
+    <div class="sm-trophies" data-draw="trophies"></div>
+  </section>
+  <section class="sm-hero" id="hero">
+    <div class="sm-card sm-ring-card" id="ring-groups">
+      <div class="sm-ring">
+        <div data-draw="ring-groups-arc"></div>
+        <div class="sm-ring-val dash-skeleton" data-draw="k-groups">—</div>
+      </div>
+      <div>
+        <div class="sm-label">Groupes musculaires travaillés sur 7 jours</div>
+        <div class="sm-note">Sur 6 : pecs, dos, épaules, bras, abdos, jambes</div>
+      </div>
+    </div>
+    <div class="sm-card sm-ring-card" id="ring-sessions">
+      <div class="sm-ring">
+        <div data-draw="ring-s30-arc"></div>
+        <div class="sm-ring-val dash-skeleton" data-draw="k-s30">—</div>
+      </div>
+      <div>
+        <div class="sm-label">Séances sur 30 jours</div>
+        <div class="sm-note">Objectif <span data-draw="goal-s30">—</span> · <span data-draw="k-s30pct">—</span> vs 30 j d'avant</div>
+      </div>
+    </div>
+    <div class="sm-card" id="tile-last">
+      <div class="sm-label">Jours depuis la dernière séance</div>
+      <div class="sm-big dash-skeleton" data-draw="k-last">—</div>
+    </div>
+    <div class="sm-card" id="tile-year">
+      <div class="sm-label">Séances en <span data-draw="year">—</span></div>
+      <div class="sm-big dash-skeleton" data-draw="k-year">—</div>
+      <div class="sm-note"><span data-draw="k-hours">—</span> h au total</div>
+    </div>
+  </section>
+  <section class="sm-card" id="card-calendar">
+    <h2 class="sm-h2">Régularité</h2>
+    <p class="sm-sub">Chaque case est un jour. Plus elle est vive, plus la séance a été longue.</p>
+    <div class="sm-cal dash-skeleton" data-draw="calendar"></div>
+  </section>
+  <section class="sm-grid2" id="tables">
+    <div class="sm-card" id="card-force">
+      <h2 class="sm-h2">Force sur l'année</h2>
+      <p class="sm-sub">1RM estimé à ta première séance de l'année sur l'exercice, puis à la plus récente.</p>
+      <div class="sm-tablewrap">
+        <table class="sm-table">
+          <thead><tr>
+            <th>Exercice</th>
+            <th>Tendance</th>
+            <th class="num">Actuel (kg)</th>
+            <th class="num">Évol.</th>
+          </tr></thead>
+          <tbody data-draw="force-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="sm-card" id="card-muscles">
+      <h2 class="sm-h2">Muscles · 28 jours</h2>
+      <p class="sm-sub">Séries de travail par muscle principal, comparées aux 28 jours d'avant.</p>
+      <table class="sm-table">
+        <thead><tr>
+          <th>Muscle</th>
+          <th class="num">Séries</th>
+          <th class="num">Évol.</th>
+        </tr></thead>
+        <tbody data-draw="muscle-body"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="sm-grid2" id="charts">
+    <div class="sm-card" id="card-progress">
+      <div class="sm-row">
+        <div>
+          <h2 class="sm-h2">Trajectoire</h2>
+          <p class="sm-sub">1RM estimé de la meilleure série de chaque séance.</p>
+        </div>
+        <select class="dash-select" id="lift-select" aria-label="Exercice">
+          <option>Squat</option>
+          <option>Développé couché</option>
+          <option>Soulevé de terre</option>
+          <option>Soulevé de terre roumain</option>
+          <option>Développé militaire</option>
+          <option>Développé épaules haltères</option>
+          <option>Rowing barre</option>
+          <option>Push press</option>
+          <option>Développé couché haltères</option>
+          <option>Développé incliné haltères</option>
+        </select>
+      </div>
+      <div class="sm-chart dash-skeleton" data-draw="chart-progress"></div>
+    </div>
+    <div class="sm-card" id="card-volume">
+      <h2 class="sm-h2">Volume par semaine</h2>
+      <p class="sm-sub">Séries de travail par type de mouvement, 12 dernières semaines.</p>
+      <div class="sm-legend" data-draw="legend-volume"></div>
+      <div class="sm-chart dash-skeleton" data-draw="chart-volume"></div>
+    </div>
+  </section>
+  <details class="sm-foot" id="definitions">
+    <summary>Définitions</summary>
+    <p>Séries de travail : toutes les séries sauf les échauffements. Chaque exercice compte pour son muscle principal seulement.</p>
+    <p>Objectif : 8 séances de muscu sur 30 jours (2 par semaine).</p>
+    <p>Pousser : pecs et épaules. Tirer : dos. Jambes : quadriceps, ischios, fessiers et mollets. Les exercices cardio ne sont pas comptés.</p>
+    <p>Dernière séance : chaque exercice est comparé à la fois d'avant, sur sa meilleure série (1RM estimé, ou reps au poids du corps).</p>
+    <p>Ce qui coince : un exercice fait il y a moins de 45 jours, sans progrès sur ses 3 dernières séances, ou qui perd au moins 40 % de ses reps entre la première et la dernière série à charge égale.</p>
+    <p>Rangs de force : ce sont les paliers de Strength Level (Beginner, Novice, Intermediate, Advanced, Elite), traduits en français. Non classé : sous le palier Débutant. La barre pleine correspond à Élite.</p>
+    <p>1RM estimé : charge × (1 + reps / 30). Une série d'une seule rep compte pour sa charge. Les charges aux haltères sont celles saisies dans Hevy.</p>
+    <p>Niveau et XP : ils mesurent ton assiduité, pas ta force. 100 par séance, 50 par record battu, 150 par semaine avec au moins 2 séances, depuis ta première séance Hevy. Passer du niveau n au suivant demande 100 × (n + 1) XP.</p>
+    <p>Record : une charge avec laquelle ton 1RM estimé dépasse tout ce que tu avais fait avant sur l'exercice. La première fois ne compte pas.</p>
+    <p>Caractéristiques : passer du niveau n au suivant demande 10 × n séries de travail.</p>
+  </details>
+  </div>
+
+
+
+
+
+
+
+
+
+
+</div>
+
+<dialog id="dlg-connect" aria-labelledby="t-connect">
+  <h2 id="t-connect">Connecter Hevy</h2>
+  <p>Journal de héros lit tes séances pour calculer ton niveau, tes rangs et tes records.</p>
+  <ul>
+    <li><b>Lecture seule :</b> l'app ne modifie rien dans Hevy.</li>
+    <li><b>Ce qu'elle lit :</b> tes séances, la liste des exercices, ton pseudo et ta photo de profil.</li>
+    <li><b>Où ça va :</b> tes séances passent par notre serveur sans y être gardées, puis restent sur ton appareil.</li>
+  </ul>
+  <p>Il faut avoir 16 ans ou plus. <a href="confidentialite.html">Confidentialité</a></p>
+  <p class="sm-msg" id="connect-msg" role="status"></p>
+  <button type="button" class="sm-btn" id="go-connect">Continuer vers Hevy</button>
+  <button type="button" class="jh-ghost" data-close>Annuler</button>
+</dialog>
+
+<dialog id="dlg-profil" aria-labelledby="t-profil">
+  <h2 id="t-profil">Réglages</h2>
+  <p>Ton poids sert à situer ta force par rapport aux hommes de ton gabarit. Il reste sur cet appareil.</p>
+  <label class="sm-field" for="p-prenom">Prénom<input id="p-prenom" type="text" maxlength="14" autocomplete="given-name"></label>
+  <label class="sm-field" for="p-poids" style="margin-top:12px">Poids (kg)<input id="p-poids" type="text" inputmode="decimal" autocomplete="off"></label>
+  <p class="sm-msg" id="profil-msg" role="alert"></p>
+  <button type="button" class="sm-btn" id="save-profil">Enregistrer</button>
+  <button type="button" class="jh-ghost" id="btn-sync">Actualiser mes séances</button>
+  <button type="button" class="jh-ghost" id="btn-off">Déconnecter et effacer mes données</button>
+  <button type="button" class="jh-ghost" data-close>Fermer</button>
+  <p class="sm-note"><a href="confidentialite.html">Confidentialité</a> · App indépendante, ni créée ni soutenue par Hevy.</p>
+</dialog>
+
+<script src="js/config.js"></script>
+<script src="js/d3.min.js"></script>
+<script src="js/moteur.js"></script>
+<script src="js/calculs.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/affichage.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
