@@ -54,7 +54,7 @@ window.MX_AVATARS = [
   {titre: 'Élite', fichier: 'titan.webp'}
 ];
 // Styles d'avatar : un dossier avec les six mêmes noms de fichiers.
-window.MX_STYLES = {classique: {nom: 'Classique', dossier: 'img/'}, viking: {nom: 'Viking', dossier: 'img/viking/'}};
+window.MX_STYLES = {classique: {nom: 'Classique', dossier: 'img/'}, viking: {nom: 'Viking', dossier: 'img/viking/'}, samurai: {nom: 'Samouraï', dossier: 'img/samurai/'}, cyber: {nom: 'Cyber', dossier: 'img/cyber/'}};
 window.MX_IMG = (rang, style) => (Object.hasOwn(window.MX_STYLES, style || '') ? window.MX_STYLES[style] : window.MX_STYLES.classique).dossier + window.MX_AVATARS[rang].fichier;
 window.MX_ZONES = [
   {id: 'cou', nom: 'Cou', cote: 'g', y: 55, rx: 10, aide: 'Sous la pomme d\'Adam, sans serrer.'},
