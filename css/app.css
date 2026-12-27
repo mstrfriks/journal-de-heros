@@ -217,3 +217,4 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .jh-style { position: relative; overflow: hidden; border: 2px solid #4a4d8f; border-radius: 12px; text-align: center; font-size: 14px; font-weight: 600; cursor: pointer; }
 .jh-style input { position: absolute; opacity: 0; } .jh-style img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; } .jh-style span { display: block; padding: 6px; }
 .jh-style:has(input:checked) { border-color: #f8b133; color: #f8b133; } .jh-style:has(input:focus-visible) { outline: 2px solid #fff7e6; outline-offset: 2px; }
+.jh-groupe { margin: 8px 0 0; } .jh-groupe b { font-size: 20px; } .jh-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; } .jh-duo button { margin: 0; } #groupe-msg { overflow-wrap: anywhere; } #groupe-msg:empty { display: none; }

@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0c0e28">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icone.png">
-<link rel="stylesheet" href="css/app.css?v=6">
+<link rel="stylesheet" href="css/app.css?v=7">
 </head>
 <body>
 <div class="sm">
@@ -108,7 +108,16 @@
   <div class="sm-page" id="classement" role="tabpanel" hidden>
   <section class="sm-card">
     <h2 class="sm-h2">Classement</h2>
-    <p class="sm-sub"><span class="jh-demo">Aperçu</span> Les autres participants sont inventés. Le vrai classement arrivera quand Hevy aura validé le partage de scores.</p>
+    <div id="groupe-demo"><p class="sm-sub"><span class="jh-demo">Démo</span> Les participants sont inventés. Connecte ton Hevy pour créer un groupe privé avec tes proches.</p></div>
+    <div id="groupe-seul" hidden>
+      <p class="sm-sub">Compare-toi à tes proches : crée un groupe privé et envoie-leur le lien.</p>
+      <button type="button" class="sm-btn" id="btn-groupe">Créer un groupe</button>
+    </div>
+    <div id="groupe-actif" hidden>
+      <p class="jh-groupe"><b id="groupe-nom"></b> <span class="sm-pill" id="groupe-nb"></span></p>
+      <div class="jh-duo"><button type="button" class="sm-btn" id="btn-inviter">Inviter</button><button type="button" class="jh-ghost" id="btn-quitter">Quitter le groupe</button></div>
+    </div>
+    <p class="sm-msg" id="groupe-msg" role="status"></p>
   </section>
   <div class="jh-cartes" id="classement-cartes"></div>
   </div>
@@ -256,6 +265,7 @@
 
 <dialog id="dlg-connect" aria-labelledby="t-connect">
   <h2 id="t-connect">Connecter Hevy</h2>
+  <p id="connect-invite" hidden><b>Tu es invité dans un groupe.</b> Connecte d'abord ton Hevy, tu pourras le rejoindre ensuite.</p>
   <p>Iron Quest lit tes séances pour calculer ton niveau, tes rangs et tes records.</p>
   <ul>
     <li><b>Lecture seule :</b> l'app ne modifie rien dans Hevy.</li>
@@ -265,6 +275,20 @@
   <p>Il faut avoir 16 ans ou plus. <a href="confidentialite.html">Confidentialité</a></p>
   <p class="sm-msg" id="connect-msg" role="status"></p>
   <button type="button" class="sm-btn" id="go-connect">Continuer vers Hevy</button>
+  <button type="button" class="jh-ghost" data-close>Annuler</button>
+</dialog>
+
+<dialog id="dlg-groupe" aria-labelledby="t-groupe">
+  <h2 id="t-groupe">Groupe</h2>
+  <label class="sm-field" for="g-nom" id="groupe-champ">Nom du groupe<input id="g-nom" type="text" maxlength="30" autocomplete="off" placeholder="Les frères"></label>
+  <ul>
+    <li><b>Ce que le groupe verra :</b> ton prénom, ton avatar, ton rang et tes scores du classement.</li>
+    <li><b>Ce qui reste privé :</b> tes séances, ton poids et tes mensurations.</li>
+    <li><b>Où ça va :</b> ces scores sont gardés sur notre serveur jusqu'à ce que tu quittes le groupe, ou après 12 mois sans ouvrir l'app.</li>
+  </ul>
+  <p>Toute personne qui a le lien d'invitation peut rejoindre le groupe.</p>
+  <p class="sm-msg sm-down" id="groupe-erreur" role="alert"></p>
+  <button type="button" class="sm-btn" id="groupe-ok">Continuer</button>
   <button type="button" class="jh-ghost" data-close>Annuler</button>
 </dialog>
 
@@ -282,12 +306,12 @@
   <p class="sm-note"><a href="confidentialite.html">Confidentialité</a> · App indépendante, ni créée ni soutenue par Hevy.</p>
 </dialog>
 
-<script src="js/config.js?v=6"></script>
-<script src="js/d3.min.js?v=6"></script>
-<script src="js/moteur.js?v=6"></script>
-<script src="js/calculs.js?v=6"></script>
-<script src="js/demo.js?v=6"></script>
-<script src="js/affichage.js?v=6"></script>
-<script src="js/app.js?v=6"></script>
+<script src="js/config.js?v=7"></script>
+<script src="js/d3.min.js?v=7"></script>
+<script src="js/moteur.js?v=7"></script>
+<script src="js/calculs.js?v=7"></script>
+<script src="js/demo.js?v=7"></script>
+<script src="js/affichage.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
 </body>
 </html>

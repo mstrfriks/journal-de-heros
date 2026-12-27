@@ -13,6 +13,7 @@ Sans réglage, l'app tourne en mode démo avec des données inventées.
 3. **Supabase** : déploie `supabase/functions/hevy` sans vérification de JWT (`--no-verify-jwt`), puis ajoute ces secrets :
    - `HEVY_CLIENT_ID` et `HEVY_CLIENT_SECRET` : donnés par Hevy.
    L'adresse du site autorisé est en haut de `index.ts`.
+   Pour les groupes privés, applique aussi la migration de `supabase/migrations` avant de déployer la fonction.
 4. Dans `js/config.js`, mets le client ID et l'adresse de la fonction. **Jamais le client secret.**
 5. Le contact affiché est dans `confidentialite.html`.
 
@@ -24,4 +25,5 @@ Avant d'ouvrir l'app à d'autres personnes, demande la validation de Hevy depuis
 - `js/affichage.js` : dessins de la page
 - `js/app.js` : connexion, réglages, carte à partager, aperçu du classement
 - `js/demo.js` : données inventées
-- `supabase/functions/hevy/index.ts` : petit serveur, n'enregistre rien
+- `supabase/functions/hevy/index.ts` : petit serveur, n'enregistre que les scores des groupes privés
+- `supabase/migrations` : tables des groupes privés
