@@ -370,7 +370,23 @@ const portrait = (rang, alt) => { const i = document.createElement('img'), p = r
 dash.draw('rank-title', (el) => { const t = rowsOf('titre')[0]; el.textContent = t ? t.titre : '—'; });
 dash.draw('avatar', (el) => {
   const t = rowsOf('titre')[0];
-  el.replaceChildren(...(t ? [portrait(t.rang, 'Ton avatar, ' + t.titre)] : []));
+  const h = rowsOf('hero')[0], p = rowsOf('profil')[0], a = window.MX_AMBIANCE(p && p.ambiance, h ? h.niveau : 1);
+  el.replaceChildren(...(t ? [portrait(t.rang, 'Ton avatar, ' + t.titre), window.MX_DECOR(a)] : []));
+  const c = document.getElementById('card-hero'); c.dataset.ambiance = a; c.style.setProperty('--amb', window.MX_AMBIANCES[a].couleurs[0]);
+});
+window.MX_DECOR = (id) => {
+  const d = node('span', 'jh-decor'); d.dataset.ambiance = id; d.setAttribute('aria-hidden', 'true');
+  if (id === 'orage') d.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="' + window.MX_ECLAIR + '"/></svg>';
+  d.append(...window.MX_GRAINS(id).map((g) => {
+    const i = document.createElement('i');
+    for (const [k, v] of [['x', g.x + '%'], ['y', g.y + '%'], ['t', g.taille + 'px'], ['c', g.couleur], ['d', g.duree + 's'], ['a', -g.avance * g.duree + 's']]) i.style.setProperty('--' + k, v);
+    return i;
+  }));
+  return d;
+};
+dash.draw('ambiance-suite', (el) => {
+  const h = rowsOf('hero')[0], s = h && Object.values(window.MX_AMBIANCES).find((a) => a.niveau > h.niveau);
+  el.textContent = !h ? '—' : s ? 'Prochaine ambiance : ' + s.nom + ', au niveau ' + s.niveau + '.' : 'Toutes les ambiances sont débloquées.';
 });
 // Pentagone : chaque contour est un palier Strength Level, de Débutant (1) à Élite (5).
 const COURTS = {'Squat': 'Back squat', 'Développé couché': 'Bench press', 'Développé militaire': 'Shoulder press', 'Tractions': 'Pull up', 'Soulevé de terre': 'Deadlift'};

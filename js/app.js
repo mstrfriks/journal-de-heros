@@ -121,13 +121,23 @@
       r.type = 'radio'; r.name = 'avatar'; r.value = id; r.checked = id === choisi; im.src = window.MX_IMG(rang, id); im.alt = '';
       l.append(r, im, el('span', '', s.nom)); return l;
     }));
+    const niveau = moi().niveau, active = window.MX_AMBIANCE(p.ambiance, niveau);
+    $('p-ambiances').replaceChildren(...Object.entries(window.MX_AMBIANCES).map(([id, a]) => {
+      const l = el('label', 'jh-style'), r = el('input'), im = el('img'), v = el('div', 'jh-vue'), ok = niveau >= a.niveau;
+      r.type = 'radio'; r.name = 'ambiance'; r.value = id; r.checked = id === active; r.disabled = !ok; im.src = window.MX_IMG(rang, choisi); im.alt = '';
+      v.append(im, window.MX_DECOR(id)); l.append(r, v, el('span', '', a.nom));
+      if (!ok) { l.classList.add('jh-verrou'); l.append(el('small', '', 'Au niveau ' + a.niveau)); }
+      return l;
+    }));
     $('profil-msg').textContent = typeof msg === 'string' ? msg : ''; $('dlg-profil').showModal();
   }
   $('btn-reglages').onclick = reglages;
+  $('btn-ambiances').onclick = () => { reglages(); $('p-ambiances').scrollIntoView({block: 'center'}); };
+  $('p-avatars').onchange = (e) => $('p-ambiances').querySelectorAll('img').forEach((i) => { i.src = window.MX_IMG(moi().rang, e.target.value); });
   $('save-profil').onclick = () => {
-    const poids = Number($('p-poids').value.trim().replace(',', '.')), prenom = $('p-prenom').value.trim(), avatar = document.querySelector('#p-avatars input:checked').value;
+    const poids = Number($('p-poids').value.trim().replace(',', '.')), prenom = $('p-prenom').value.trim(), avatar = document.querySelector('#p-avatars input:checked').value, ambiance = document.querySelector('#p-ambiances input:checked').value;
     if (!prenom || !(poids >= 30 && poids <= 250)) { $('profil-msg').textContent = 'Il faut un prénom et un poids entre 30 et 250 kg.'; return; }
-    if (connecte()) ecrire('profil', {prenom, poids, avatar}); else demo.profil = [{prenom, poids, avatar}];
+    if (connecte()) ecrire('profil', {prenom, poids, avatar, ambiance}); else demo.profil = [{prenom, poids, avatar, ambiance}];
     // un nouveau poids devient aussi la mesure du jour, pour rester le plus récent
     const jour = d3.timeFormat('%Y-%m-%d')(new Date()), l = connecte() ? lire('mesures', []) : mesuresDemo;
     if ((un('corps_last') || {}).poids_kg !== poids) window.APP.enregistrerMesure({...(l.find((m) => m.date === jour) || {date: jour}), poids});
@@ -154,7 +164,7 @@
     const lundi = d3.timeFormat('%Y-%m-%d')(d3.timeMonday.floor(new Date()));
     const n = dash.data('sessions').data.filter((s) => s.date >= lundi).length, rec = dash.data('records').data, recS = rec.filter((r) => r.date >= lundi).length;
     const trois = dash.data('levels').data.filter((l) => ['Squat', 'Développé couché', 'Soulevé de terre'].includes(l.exercice));
-    return {nom: p.prenom || 'Héros', avatar: p.avatar, niveau: h.niveau, rang: t.rang, titre: t.titre, serie: st.semaines, xp: n * 100 + recS * 50 + (n >= window.MX_WEEK_GOAL ? 150 : 0), force: Math.round(d3.mean(trois, (l) => l.part_pct) || 0), record: rec[rec.length - 1]};
+    return {nom: p.prenom || 'Héros', avatar: p.avatar, ambiance: window.MX_AMBIANCE(p.ambiance, h.niveau), niveau: h.niveau, rang: t.rang, titre: t.titre, serie: st.semaines, xp: n * 100 + recS * 50 + (n >= window.MX_WEEK_GOAL ? 150 : 0), force: Math.round(d3.mean(trois, (l) => l.part_pct) || 0), record: rec[rec.length - 1]};
   }
 
   // ---- Classement : une carte par mouvement
@@ -284,12 +294,28 @@
   window.addEventListener('hashchange', () => { if (lireInvitation()) inviter(); });
 
   // ---- Carte à partager
+  function decor(g, id, W) {
+    g.save();
+    if (id === 'orage') {
+      g.beginPath(); window.MX_ECLAIR.split(' ').forEach((p, i) => { const [x, y] = p.split(',').map((v) => v / 100 * W); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+      g.strokeStyle = '#eef4ff'; g.lineWidth = 9; g.lineJoin = 'round'; g.shadowColor = '#8fb4ff'; g.shadowBlur = 40; g.stroke();
+    }
+    for (const k of window.MX_GRAINS(id)) {
+      const x = k.x / 100 * W, y = k.y / 100 * W, t = k.taille * 2.6; // l'avatar fait environ 400 px à l'écran
+      g.fillStyle = g.shadowColor = k.couleur; g.shadowBlur = 18; g.globalAlpha = id === 'orage' ? 0.55 : 0.9; g.beginPath();
+      if (id === 'neons' || id === 'orage') g.rect(x, y, t, W * 0.12);
+      else if (id === 'or') { g.moveTo(x, y - t / 1.4); g.lineTo(x + t / 1.4, y); g.lineTo(x, y + t / 1.4); g.lineTo(x - t / 1.4, y); }
+      else g.arc(x, y, t / 2, 0, 7);
+      g.fill();
+    }
+    g.restore();
+  }
   async function carte() {
     const m = moi(), W = 1080, H = 1350, c = el('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d'), im = new Image(); im.src = window.MX_IMG(m.rang, m.avatar); await im.decode();
     const police = (t, gras) => { g.font = (gras ? 'italic 800 ' : '600 ') + t + 'px Inter, "Segoe UI", system-ui, sans-serif'; };
     const texte = (t, x, y, taille, col, gras, maxi) => { let k = taille; police(k, gras); while (maxi && g.measureText(t).width > maxi && k > 20) police(--k, gras); g.fillStyle = col; g.fillText(t, x, y); };
-    g.fillStyle = '#0c0e28'; g.fillRect(0, 0, W, H); g.drawImage(im, 0, 0, W, W);
+    g.fillStyle = '#0c0e28'; g.fillRect(0, 0, W, H); g.drawImage(im, 0, 0, W, W); decor(g, m.ambiance, W);
     let d = g.createLinearGradient(0, 480, 0, 1000); d.addColorStop(0, 'rgba(20,18,64,0)'); d.addColorStop(1, '#1b1a4c'); g.fillStyle = d; g.fillRect(0, 480, W, 520);
     g.fillStyle = '#1b1a4c'; g.fillRect(0, 1000, W, 350);
     texte(m.nom.toUpperCase(), 60, 890, 130, '#fff7e6', true, 680);
@@ -302,6 +328,7 @@
     [['Cette semaine', '+' + m.xp + ' XP'], ['Série', m.serie + ' sem.'], ['Force', m.force + ' %']].forEach(([a, b], i) => { const x = 60 + i * 330; g.fillStyle = '#0f1130'; g.beginPath(); g.roundRect(x, 1040, 300, 140, 22); g.fill(); texte(a, x + 150, 1088, 28, '#b9b4d3'); texte(b, x + 150, 1150, 52, '#f8b133', true, 270); });
     g.textAlign = 'left';
     if (m.record) texte('Dernier record : ' + m.record.exercice + ', ' + String(m.record.charge_kg).replace('.', ',') + ' kg × ' + m.record.reps, 60, 1246, 36, '#fff7e6', false, 960);
+    if (m.ambiance !== 'classique') { g.strokeStyle = window.MX_AMBIANCES[m.ambiance].couleurs[0]; g.lineWidth = 14; g.strokeRect(7, 7, W - 14, H - 14); }
     texte('Iron Quest' + (connecte() ? '' : ' · démo'), 60, 1305, 28, '#b9b4d3');
     return c;
   }

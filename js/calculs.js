@@ -56,6 +56,22 @@ window.MX_AVATARS = [
 // Styles d'avatar : un dossier avec les six mêmes noms de fichiers.
 window.MX_STYLES = {classique: {nom: 'Classique', dossier: 'img/'}, viking: {nom: 'Viking', dossier: 'img/viking/'}, samurai: {nom: 'Samouraï', dossier: 'img/samurai/'}, cyber: {nom: 'Cyber', dossier: 'img/cyber/'}};
 window.MX_IMG = (rang, style) => (Object.hasOwn(window.MX_STYLES, style || '') ? window.MX_STYLES[style] : window.MX_STYLES.classique).dossier + window.MX_AVATARS[rang].fichier;
+// Ambiances autour de l'avatar, débloquées par le niveau d'assiduité. n : grains, d : durée d'un passage (s).
+window.MX_AMBIANCES = {
+  classique: {nom: 'Classique', niveau: 1, n: 0, couleurs: ['#f8b133']},
+  braises: {nom: 'Braises', niveau: 5, n: 26, d: 7, taille: [3, 7], couleurs: ['#ff7a2f', '#ffb347']},
+  neige: {nom: 'Tempête de neige', niveau: 10, n: 40, d: 9, taille: [3, 8], couleurs: ['#d9f1ff', '#ffffff']},
+  neons: {nom: 'Pluie de néons', niveau: 15, n: 26, d: 3, taille: [2, 3], couleurs: ['#c05cff', '#2bd9ff']},
+  orage: {nom: 'Orage', niveau: 20, n: 30, d: 1.4, taille: [1, 2], couleurs: ['#8fb4ff', '#c9dbff']},
+  or: {nom: 'Pluie d\'or', niveau: 30, n: 30, d: 6, taille: [5, 10], couleurs: ['#ffd766', '#f79f1f']}
+};
+window.MX_ECLAIR = '78,0 67,19 75,21 60,43 68,45 55,66';
+window.MX_AMBIANCE = (id, niveau) => (Object.hasOwn(window.MX_AMBIANCES, id || '') && niveau >= window.MX_AMBIANCES[id].niveau ? id : 'classique');
+// Toujours les mêmes grains, à l'écran comme sur la carte à partager. x et y en %, avance : place dans le cycle.
+window.MX_GRAINS = (id) => {
+  const a = window.MX_AMBIANCES[id], suite = (i, k) => (i * k + 0.13) % 1;
+  return Array.from({length: a.n}, (_, i) => ({x: suite(i, 0.618) * 100, y: suite(i, 0.414) * 92, taille: a.taille[0] + suite(i, 0.732) * (a.taille[1] - a.taille[0]), avance: suite(i, 0.283), duree: a.d * (0.7 + suite(i, 0.236) * 0.6), couleur: a.couleurs[i % 2]}));
+};
 window.MX_ZONES = [
   {id: 'cou', nom: 'Cou', cote: 'g', y: 55, rx: 10, aide: 'Sous la pomme d\'Adam, sans serrer.'},
   {id: 'poitrine', nom: 'Poitrine', cote: 'g', y: 104, rx: 42, aide: 'Au niveau des tétons, bras le long du corps, en expirant normalement.'},

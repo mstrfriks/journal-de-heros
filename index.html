@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0c0e28">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icone.png">
-<link rel="stylesheet" href="css/app.css?v=8">
+<link rel="stylesheet" href="css/app.css?v=9">
 </head>
 <body>
 <div class="sm">
@@ -44,6 +44,7 @@
     <div class="sm-xp-cap"><span>Assiduité</span><button type="button" class="sm-link js-xp" aria-expanded="false" aria-controls="xp-detail">Comment c'est calculé ?</button></div>
     <div class="sm-xp" data-draw="xp-bar"></div>
     <div class="sm-xp-row"><span><span data-draw="xp-in">—</span> / <span data-draw="xp-need">—</span> XP</span><span>Encore <span data-draw="xp-left">—</span> XP avant le niveau suivant</span></div>
+    <p class="sm-note jh-suite"><span data-draw="ambiance-suite">—</span> <button type="button" class="sm-link" id="btn-ambiances">Voir les ambiances</button></p>
     <div class="sm-panel" id="xp-detail" hidden><div data-draw="xp-detail"></div></div>
     <button type="button" class="sm-btn jh-share" id="btn-carte">Partager ma carte</button>
     <div class="sm-panel" id="carte" hidden></div>
@@ -313,6 +314,7 @@
   <label class="sm-field" for="p-prenom">Prénom<input id="p-prenom" type="text" maxlength="14" autocomplete="given-name"></label>
   <label class="sm-field" for="p-poids" style="margin-top:12px">Poids (kg)<input id="p-poids" type="text" inputmode="decimal" autocomplete="off"></label>
   <fieldset class="jh-styles"><legend>Avatar</legend><div id="p-avatars"></div></fieldset>
+  <fieldset class="jh-styles"><legend>Ambiance, à débloquer avec ton assiduité</legend><div id="p-ambiances"></div></fieldset>
   <p class="sm-msg" id="profil-msg" role="alert"></p>
   <button type="button" class="sm-btn" id="save-profil">Enregistrer</button>
   <button type="button" class="jh-ghost" id="btn-sync">Actualiser mes séances</button>
@@ -321,12 +323,12 @@
   <p class="sm-note"><a href="confidentialite.html">Confidentialité</a> · App indépendante, ni créée ni soutenue par Hevy.</p>
 </dialog>
 
-<script src="js/config.js?v=8"></script>
-<script src="js/d3.min.js?v=8"></script>
-<script src="js/moteur.js?v=8"></script>
-<script src="js/calculs.js?v=8"></script>
-<script src="js/demo.js?v=8"></script>
-<script src="js/affichage.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="js/config.js?v=9"></script>
+<script src="js/d3.min.js?v=9"></script>
+<script src="js/moteur.js?v=9"></script>
+<script src="js/calculs.js?v=9"></script>
+<script src="js/demo.js?v=9"></script>
+<script src="js/affichage.js?v=9"></script>
+<script src="js/app.js?v=9"></script>
 </body>
 </html>
