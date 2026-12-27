@@ -76,16 +76,17 @@
   $('btn-connect').onclick = () => { $('connect-msg').textContent = pret ? '' : 'La connexion s\'activera une fois l\'app déclarée chez Hevy. En attendant, tu es en mode démo.'; $('go-connect').disabled = !pret; $('dlg-connect').showModal(); };
   $('go-connect').onclick = () => {
     const etat = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
-    sessionStorage.setItem('jh.etat', etat);
+    // Gardé pour tout le navigateur, 15 minutes : sur iPhone, l'app Hevy répond dans un nouvel onglet.
+    if (!ecrire('etat', {etat, fin: Date.now() + 15 * 60000})) { $('connect-msg').textContent = 'Ton navigateur bloque le stockage. Quitte la navigation privée et réessaie.'; return; }
     location.href = 'https://hevy.com/oauth/authorize?' + new URLSearchParams({client_id: conf.clientId, redirect_uri: retour(), state: etat});
   };
   async function revenirDeHevy() {
     const q = new URLSearchParams(location.search);
     if (!q.has('code') && !q.has('error')) return;
-    let attendu = null; try { attendu = sessionStorage.getItem('jh.etat'); sessionStorage.removeItem('jh.etat'); } catch (e) { /* refusé plus bas */ }
+    const attendu = lire('etat', null); effacer('etat'); // ne sert qu'une fois
     history.replaceState(null, '', retour());
     if (q.has('error')) return dire('Connexion annulée.');
-    if (!attendu || q.get('state') !== attendu) return dire('Connexion interrompue. Réessaie.');
+    if (!attendu || !(attendu.fin > Date.now()) || q.get('state') !== attendu.etat) return dire('Connexion interrompue. Réessaie dans ton navigateur habituel, hors navigation privée.');
     dire('Connexion…');
     try {
       const j = await serveur({action: 'connexion', code: q.get('code')});
