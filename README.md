@@ -14,7 +14,7 @@ Sans réglage, l'app tourne en mode démo avec des données inventées.
    - `HEVY_CLIENT_ID` et `HEVY_CLIENT_SECRET` : donnés par Hevy.
    L'adresse du site autorisé est en haut de `index.ts`.
 4. Dans `js/config.js`, mets le client ID et l'adresse de la fonction. **Jamais le client secret.**
-5. Avant d'inviter d'autres personnes, mets un nom et un contact privé dans `confidentialite.html`.
+5. Le contact affiché est dans `confidentialite.html`.
 
 Avant d'ouvrir l'app à d'autres personnes, demande la validation de Hevy depuis leur portail.
 
