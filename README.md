@@ -12,8 +12,7 @@ Sans réglage, l'app tourne en mode démo avec des données inventées.
    - Scopes : `read-workout` et `read-exercise`, rien d'autre.
 3. **Supabase** : déploie `supabase/functions/hevy` sans vérification de JWT (`--no-verify-jwt`), puis ajoute ces secrets :
    - `HEVY_CLIENT_ID` et `HEVY_CLIENT_SECRET` : donnés par Hevy.
-   - `CLE_SESSION` : une longue suite aléatoire d'au moins 32 caractères.
-   - `ORIGINES` : l'adresse du site sans chemin, par exemple `https://mstrfriks.github.io`.
+   L'adresse du site autorisé est en haut de `index.ts`.
 4. Dans `js/config.js`, mets le client ID et l'adresse de la fonction. **Jamais le client secret.**
 5. Avant d'inviter d'autres personnes, mets un nom et un contact privé dans `confidentialite.html`.
 

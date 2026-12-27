@@ -1,16 +1,18 @@
 // Petit serveur de Journal de héros (fonction Supabase).
 // Il garde le code secret de l'app et relaie trois demandes en lecture seule. Il n'enregistre rien.
-// Les jetons Hevy repartent chiffrés vers l'appareil : illisibles sans CLE_SESSION.
+// Les jetons Hevy repartent chiffrés vers l'appareil : illisibles sans le code secret de l'app.
 const env = (k: string) => Deno.env.get(k) ?? "";
-const ORIGINES = env("ORIGINES").split(",").map((o) => o.trim()).filter(Boolean);
+const ORIGINES = ["https://mstrfriks.github.io"]; // seul site autorisé à appeler ce serveur
 const LECTURES: Record<string, string> = { seances: "workouts", exercices: "exercise_templates" };
 const enc = new TextEncoder(), dec = new TextDecoder();
 
 class Refus extends Error { constructor(public code: number, m: string) { super(m); } }
 
 async function cle() {
-  if (env("CLE_SESSION").length < 32) throw new Refus(500, "CLE_SESSION absente ou trop courte");
-  return crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", enc.encode(env("CLE_SESSION"))), "AES-GCM", false, ["encrypt", "decrypt"]);
+  // Clé tirée du code secret : le changer chez Hevy déconnecte tout le monde, et c'est voulu.
+  const secret = env("HEVY_CLIENT_SECRET");
+  if (!secret || !env("HEVY_CLIENT_ID")) throw new Refus(500, "Serveur pas encore réglé");
+  return crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", enc.encode("journal-de-heros/session/" + secret)), "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 const b64 = (u: Uint8Array) => btoa(Array.from(u, (c) => String.fromCharCode(c)).join(""));
 async function chiffrer(o: unknown) {
@@ -39,6 +41,7 @@ async function jetons(champs: Record<string, string>) {
 }
 
 async function traiter(q: Record<string, unknown>) {
+  await cle(); // s'arrête ici tant que les secrets manquent
   if (q.action === "connexion") {
     if (typeof q.code !== "string" || !q.code || q.code.length > 2000) throw new Refus(400, "Code manquant");
     const { j, s } = await jetons({ grant_type: "authorization_code", code: q.code });
