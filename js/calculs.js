@@ -445,7 +445,7 @@ dash.calc('quetes', {
       // aux tractions, la charge totale se lit en reps au poids du corps
       const lire = (kg) => { if (!x.lest) return kg; if (kg <= bw) return 1; return Math.max(2, Math.ceil((kg / bw - 1) * 30 - 1e-9)); };
       const cible = place < 20 ? ici[place] : null;
-      return {exercice: x.nom, place, unite: x.lest ? 'reps' : 'kg', actuel: x.lest ? (maxis[0] ? maxis[0].pull : null) : max, cible: cible == null ? null : lire(cible), portes: [3, 7, 11, 15, 19].map((i) => lire(ici[i])),
+      return {exercice: x.nom, place, unite: x.lest ? 'reps' : 'kg', actuel: x.lest ? (maxis[0] ? maxis[0].pull : null) : max, cible: cible == null ? null : lire(cible), portes: [3, 7, 11, 15, 19].map((i) => lire(ici[i])), seuils: ici.map(lire),
         exemple: cible == null || x.lest ? null : Math.ceil(cible / (1 + 5 / 30) / 2.5) * 2.5, fin: place === 20 ? fin || jour(new Date()) : null};
     });
   }

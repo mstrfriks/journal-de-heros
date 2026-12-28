@@ -92,9 +92,22 @@ function habiller(svg, autres) {
 }
 // Le poids de chaque porte : au-dessus pour celles du haut, en dessous pour celles du bas et le boss.
 const PANCARTES = PORTES.map((n) => { const [x, y] = piste(n); return [n === N ? x + 3 : x, n === N ? 96 : y < 88 ? 0 : 134]; });
+// Les salles : trois dalles avant chaque porte. Le poids de la prochaine s'écrit à côté, sans cacher une porte ni l'avatar.
+const SALLES = Array.from({length: N}, (_, k) => k + 1).filter((n) => !PORTES.includes(n));
+function prochaineSalle(q) {
+  if (q.cible == null || !SALLES.includes(q.place + 1)) return null;
+  const [x, y] = piste(q.place + 1), [hx, hy] = piste(q.place), l = valeur(q, q.cible).length > 6 ? 33 : 29, bloc = (a, b, w, h) => [a - w, b - h, a + w, b + h];
+  const pris = [...PANCARTES.map(([a, b]) => bloc(a, b, 29, 9.5)), ...SALLES.map((n) => bloc(...piste(n), n === q.place + 1 ? 8 : 6, n === q.place + 1 ? 6 : 4)), [hx - 20, hy - 47, hx + 20, hy]];
+  let mieux = null; // la place libre la plus proche de la salle
+  for (let b = 10; b <= 172; b += 2) for (let a = l + 4; a <= 356 - l; a++) {
+    const m = bloc(a, b, l, 9.5), d = Math.hypot((a - x) / 1.6, b - y);
+    if ((!mieux || d < mieux.d) && pris.every((o) => m[2] <= o[0] || m[0] >= o[2] || m[3] <= o[1] || m[1] >= o[3])) mieux = {n: q.place + 1, a, b, l, d};
+  }
+  return mieux;
+}
 // Les autres se rangent sous le chemin, sans cacher un poids ni un autre joueur.
-function ranger(autres) {
-  const pris = PANCARTES.map(([x, y]) => [x - 31, y - 10, x + 31, y + 10]), poses = autres.map((j, k) => ({...j, k})).sort((m, n) => m.place - n.place);
+function ranger(autres, salle) {
+  const pris = [...PANCARTES, ...(salle ? [[salle.a, salle.b, salle.l]] : [])].map(([x, y, l = 29]) => [x - l - 2, y - 10, x + l + 2, y + 10]), poses = autres.map((j, k) => ({...j, k})).sort((m, n) => m.place - n.place);
   for (const p of poses) {
     const [x, y] = piste(p.place), large = Math.max(16, p.nom.length * 4.8), boite = (a, b) => [a - large, b - 15, a + large, b + 27];
     const choix = [0, -24, 24, -48, 48, -72, 72].flatMap((d) => [[x + d, 142], [x + d, 171]]).filter(([a]) => a - large >= 24 && a + large <= 356).sort((a, b) => Math.abs(a[0] - x) + (a[1] - 142) / 3 - Math.abs(b[0] - x) - (b[1] - 142) / 3);
@@ -103,24 +116,44 @@ function ranger(autres) {
   }
   return poses;
 }
+// Le poids d'une salle : au survol à la souris, en la touchant sur un téléphone.
+function bulles(dessin, q) {
+  const b = dessin.querySelector('.q-bulle'), but = dessin.querySelector('.q-but-salle'), cacher = () => { b.setAttribute('visibility', 'hidden'); if (but) but.style.opacity = ''; };
+  const montrer = (e) => {
+    const g = e.target.closest('.q-salle'); if (!g || g.classList.contains('suivante')) return cacher(); // la prochaine a déjà son poids affiché
+    const n = +g.dataset.n, t = valeur(q, q.seuils[n - 1]), l = t.length > 6 ? 33 : 29, [x, y] = piste(n), r = b.querySelector('rect');
+    r.setAttribute('x', -l); r.setAttribute('width', 2 * l); b.querySelector('text').textContent = t; b.classList.toggle('on', g.classList.contains('on'));
+    b.setAttribute('transform', 'translate(' + Math.max(l + 2, Math.min(358 - l, x)) + ' ' + (y - 19) + ')'); b.setAttribute('visibility', 'visible'); if (but) but.style.opacity = '.25';
+  };
+  dessin.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') montrer(e); });
+  dessin.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') cacher(); });
+  dessin.addEventListener('click', montrer);
+}
 function regionDe(q, i) {
   const a = AVENTURES[q.exercice], app = window.APP.quetes, autres = joueurs(q), vu = Math.min(app.vu(q.exercice) ?? 0, q.place);
-  const b = node('article', 'q-region'), t = node('span', 'q-texte'), dessin = node('span', 'q-dessin'), fond = node('span', 'q-fond'), decor = toile(a), vie = animations(a);
+  const b = node('article', 'q-region d-' + a.image), t = node('span', 'q-texte'), dessin = node('span', 'q-dessin'), fond = node('span', 'q-fond'), decor = toile(a), vie = animations(a);
   b.style.setProperty('--nuit', a.nuit);
   const titre = node('span', 'q-titre'); titre.append(node('h2', 'q-nom', a.nom)); if (q.place > vu) titre.append(node('span', 'q-neuf', 'Tu as avancé'));
-  t.append(titre, node('span', 'q-but', objectif(q)), node('span', 'q-qui', a.mouvement + '.' + (q.actuel == null ? '' : ' Ton max : ' + valeur(q, q.actuel) + '.') + (q.exemple ? ' Essaie ' + kg(q.exemple) + '\u00a0×\u00a05.' : '')));
+  t.append(titre, node('span', 'q-but', objectif(q)), node('span', 'q-qui', q.exemple ? 'Pour y arriver : 5 reps à ' + kg(q.exemple) + ' au ' + a.mouvement.toLowerCase() + '.' : a.mouvement + '.'));
+  if (q.actuel != null) t.append(node('span', 'q-qui', (q.unite === 'reps' ? 'Ton max : ' : 'Ton max estimé : ') + valeur(q, q.actuel) + '.'));
   if (autres.length) t.append(node('span', 'q-qui q-rival', rivalite(q, autres)));
-  const pions = ranger(autres);
+  const salle = prochaineSalle(q), pions = ranger(autres, salle);
+  const dalle = (n) => '<g class="q-salle' + (salle && salle.n === n ? ' suivante' : '') + '" data-n="' + n + '" transform="translate(' + piste(n) + ')"><circle r="9" fill="transparent"/><ellipse rx="6" ry="4.2"/></g>';
   dessin.innerHTML = '<svg viewBox="0 0 360 200" role="img"><g class="q-couronne" transform="translate(320 28) scale(.8)">' + poly('-16,0 -18,-20 -8,-10 0,-24 8,-10 18,-20 16,0', '#f2b600') + '</g>'
+    + SALLES.filter((n) => !salle || n !== salle.n).map(dalle).join('')
     + pions.map((p) => '<path d="M' + p.x + ' ' + p.y + 'L' + p.a + ' ' + (p.b - 12) + '" stroke="#eef0ee" stroke-width="2" stroke-dasharray="2 4"/>').join('')
     + PANCARTES.map(([x, y], k) => '<g class="q-poids" transform="translate(' + x + ' ' + y + ')"><g class="q-taille"><rect x="-29"y="-9.5" width="58" height="19" rx="2"/><text y="5" text-anchor="middle">' + valeur(q, q.portes[k]) + '</text></g></g>').join('')
     + pions.map((p) => '<g data-joueur="' + p.k + '" transform="translate(' + p.a + ' ' + p.b + ')"><g class="q-taille">' + visage('q-w' + i + '-' + p.k, 11, '#eef0ee') + '<text y="25" text-anchor="middle"></text></g></g>').join('')
-    + '<g class="q-heros"><g class="q-moi"><path d="M0 -3L-7 -13H7Z" fill="#f2b600" ' + SVG_T + '/><g transform="translate(0 -27)">' + visage('q-m' + i, 17) + '</g></g></g></svg>';
+    + '<g class="q-heros"><g class="q-moi"><path d="M0 -3L-7 -13H7Z" fill="#f2b600" ' + SVG_T + '/><g transform="translate(0 -27)">' + visage('q-m' + i, 17) + '</g></g></g>'
+    // la prochaine salle passe devant l'avatar, qui la cacherait
+    + (salle ? '<path d="M' + piste(salle.n) + 'L' + salle.a + ' ' + salle.b + '" stroke="#f1ead9" stroke-width="1.6"/>' + dalle(salle.n) + '<g class="q-poids q-but-salle" transform="translate(' + salle.a + ' ' + salle.b + ')"><g class="q-taille"><rect x="-' + salle.l + '" y="-9.5" width="' + salle.l * 2 + '" height="19" rx="2"/><text y="5" text-anchor="middle">' + valeur(q, q.cible) + '</text></g></g>' : '')
+    + '<g class="q-poids q-bulle" visibility="hidden"><g class="q-taille"><rect y="-9.5" height="19" rx="2"/><text y="5" text-anchor="middle"></text></g></g></svg>';
+  bulles(dessin, q);
   dessin.querySelectorAll('[data-joueur]').forEach((g) => { g.querySelector('text').textContent = autres[g.dataset.joueur].nom; });
   habiller(dessin, autres); fond.append(decor, vie); b.append(fond, t, dessin);
   dessin.firstChild.setAttribute('aria-label', 'Case ' + q.place + ' sur ' + N + '. Portes : ' + PORTES.map((c, k) => niveauDe(k) + ' à ' + valeur(q, q.portes[k]) + (q.place >= c ? ', franchie' : '')).join(' ; ') + '.' + (autres.length ? ' Autres joueurs : ' + autres.map((j) => j.nom + ', case ' + j.place).join(' ; ') + '.' : ''));
-  const heros = dessin.querySelector('.q-heros'), couronne = dessin.querySelector('.q-couronne'), poids = [...dessin.querySelectorAll('.q-poids')];
-  const poser = (k, fini) => { const bord = bordDe(k); heros.setAttribute('transform', 'translate(' + piste(k) + ')'); decor.eclairer(bord, fini); vie.eclairer(bord); couronne.classList.toggle('on', k >= N); poids.forEach((g, n) => g.classList.toggle('on', k >= PORTES[n])); };
+  const heros = dessin.querySelector('.q-heros'), couronne = dessin.querySelector('.q-couronne'), poids = [...dessin.querySelectorAll('.q-poids:not(.q-but-salle)')], dalles = [...dessin.querySelectorAll('.q-salle')];
+  const poser = (k, fini) => { const bord = bordDe(k); heros.setAttribute('transform', 'translate(' + piste(k) + ')'); decor.eclairer(bord, fini); vie.eclairer(bord); couronne.classList.toggle('on', k >= N); poids.forEach((g, n) => g.classList.toggle('on', k >= PORTES[n])); dalles.forEach((g) => g.classList.toggle('on', k >= g.dataset.n)); };
   const immobile = q.place === vu || calme(); poser(immobile ? q.place : vu, immobile);
   // L'avatar rejoint sa nouvelle case quand la région arrive à l'écran et que son décor est là.
   b.partir = () => {

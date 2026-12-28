@@ -139,3 +139,18 @@ html, body.b, .b .sm { background: #0b1311; } .b .sm { color: #fff; --creme: #f1
 }
 /* le dégradé dépasse d'un pixel, sinon un filet de décor reste visible en bas */
 .b .b-heros { background-size: 100% calc(100% + 2px), 100% auto; background-repeat: no-repeat; background-color: rgb(var(--nuit)); } .b .d-haut { background-size: 100% calc(100% + 2px), 100% auto; background-position: 0 0, 50% 0; background-repeat: no-repeat; } .b .d-total .d-haut::after { bottom: -1px; }
+/* Les salles, entre deux portes : dorées une fois passées, la prochaine cerclée de clair avec son poids */
+.q-salle ellipse { fill: #17181c; stroke: #f1ead9; stroke-width: 1.6; } .q-salle.on ellipse { fill: #f2b600; stroke: #17181c; } .q-salle.suivante ellipse { fill: #f1ead9; stroke: #17181c; stroke-width: 2; transform: scale(1.35); }
+.b .q-but-salle rect { fill: #f1ead9; } .b .q-dessin .q-but-salle text { fill: #17181c; }
+/* Poids d'une salle au survol ou au toucher */
+.q-dessin .q-poids, .q-dessin .q-heros, .q-dessin [data-joueur], .q-dessin path { pointer-events: none; } .q-salle { cursor: pointer; } .q-salle:hover ellipse { stroke-width: 2.6; }
+.b .q-bulle rect { fill: #f1ead9; stroke: #17181c; stroke-width: 1.5; } .b .q-bulle.on rect { fill: #f2b600; stroke: #17181c; stroke-width: 1.5; } .b .q-dessin .q-bulle text { fill: #17181c; }
+/* Aventure sur PC : une bande par région sur toute la largeur, texte à gauche, carte à droite fondue dans la nuit */
+@media (min-width: 900px) {
+  .b .sm-page#quetes { max-width: none; padding: 0 0 40px; } .b .q-monde-entier { max-width: none; } .b #quetes > .sm-note { width: min(1080px, 100% - 36px); margin: 0 auto; padding: 20px 0; }
+  .b .q-region { --t: min(320px, 31vw); --c: min(760px, 65vw); display: grid; grid-template-columns: var(--t) var(--c); justify-content: center; align-items: center; padding: 0; } .b .q-region + .q-region { margin-top: 0; }
+  /* le même décor, flou et assombri, continue de chaque côté */
+  .b .q-region::before { content: ""; z-index: -2; inset: -90px; width: auto; height: auto; max-height: none; margin: 0; box-shadow: none; background: linear-gradient(90deg, rgb(var(--nuit) / .8), rgb(var(--nuit) / .45) 45%, rgb(var(--nuit) / .3)), var(--lieu-nuit) 50% 30% / cover; filter: blur(38px); }
+  .b .q-region .q-texte { gap: 8px; padding: 0 12px 0 0; } .b .q-texte::before, .b .q-fond::after { content: none; } .b .q-titre { flex-direction: column-reverse; gap: 12px; } .b .q-nom { font-size: 36px; } .b .q-but { font-size: 20px; } .b .q-qui { font-size: 16px; line-height: 1.4; }
+  .b .q-dessin { padding-top: calc(var(--c) * .15); padding-bottom: 14px; } .b .q-fond { left: calc(50% + (var(--t) - var(--c)) / 2); right: auto; width: var(--c); -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 90%, transparent); }
+}
