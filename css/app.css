@@ -270,5 +270,11 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .q-case { fill: #8d87b5; } .q-case.on { fill: #ffe08a; } .q-battant { fill: #7a4a26; } .q-porte.on .q-battant { fill: #ffd766; } .q-porte.on .q-verrou, .q-ko, .q-porte.on .q-boss { display: none; } .q-porte.on .q-ko { display: inline; } .q-porte.on rect { stroke: #f8b133; }
 .q-monde text { font-family: var(--font-anthropic-sans); } .q-niv { fill: #fff7e6; font-size: 13px; font-weight: 700; } .q-kg { fill: #f8b133; font-size: 13px; font-weight: 700; }
 .q-autre text { fill: #e4d6ff; font-size: 12px; font-weight: 700; } .q-rival { color: #c9a9ff; font-weight: 600; }
+/* Régions illustrées */
+.q-region { isolation: isolate; } .q-illustree { background: rgb(var(--nuit)); } .q-illustree .q-texte { padding-bottom: 17%; } .q-fond { position: absolute; z-index: -1; right: 0; bottom: 0; left: 0; aspect-ratio: 360 / 340; } .q-fond img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.q-vie, .q-vie svg { position: absolute; inset: 0; width: 100%; height: 100%; } .q-halo { visibility: hidden; opacity: .75; } .q-halo.on { visibility: visible; } .q-poussiere { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { .q-halo.on { animation: q-vacille 1.7s ease-in-out infinite; } .q-poussiere { animation: q-monte 6s linear infinite; } }
+@keyframes q-vacille { 0%, 100% { opacity: .7; } 18% { opacity: 1; } 37% { opacity: .55; } 55% { opacity: .9; } 78% { opacity: .6; } } @keyframes q-monte { 0% { opacity: 0; transform: translate(0, 0); } 20%, 60% { opacity: .9; } 100% { opacity: 0; transform: translate(9px, -48px); } }
+.q-fond::after { content: ""; position: absolute; inset: 0 0 auto; height: 34%; background: linear-gradient(rgb(var(--nuit)), rgb(var(--nuit) / .72) 60%, transparent); } .q-illustre .q-ombre, .q-illustre .q-sentier, .q-illustre .q-fait { visibility: hidden; }
 .q-chemin { animation: q-zoom .35s ease-out; } @keyframes q-zoom { from { opacity: 0; transform: scale(.9); } }
 @media (max-width: 370px) { .q-dessin text { font-size: 16px; } .q-region .q-nom { font-size: 18px; } }

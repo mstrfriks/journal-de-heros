@@ -25,11 +25,11 @@ const boss = (c, ko) => '<g transform="translate(0 -12)">' + poly('-22,-18 -36,-
     : poly('-18,-18 -5,-10 -16,-6', '#ffe08a') + poly('18,-18 5,-10 16,-6', '#ffe08a') + '<path d="M-14 6H14L9 14L4 7L0 14L-4 7L-9 14Z" fill="#fff7e6" ' + SVG_T + '/>') + '</g>';
 
 const AVENTURES = {
-  'Squat': {nom: 'La Quête du Skoit', terre: '#2f7d56', mouvement: 'Back squat', ciel: ['#14463f', '#0d2430'], relief: '#1b5246', boss: '#3f9b58', decor: [sapin('#2f8f5b', '#1f6b48'), sapin('#3da35f', '#2a7a4c'), rocher('#5d6b86', '#434e69'), sapin('#2f8f5b', '#1f6b48')]},
-  'Soulevé de terre': {nom: 'Le Donjon du Soulèvement de la Terre', terre: '#7d3a30', mouvement: 'Deadlift', ciel: ['#4a1a1c', '#1a0f1c'], relief: '#5c2622', boss: '#d8452b', decor: [volcan, rocher('#6a4a48', '#4a3238'), cristal('#d98324', '#ffc861'), rocher('#50303a', '#38202b')]},
-  'Développé couché': {nom: 'Le Banc des Damnés', terre: '#57408f', mouvement: 'Bench press', ciel: ['#33215c', '#120e2e'], relief: '#402a72', boss: '#8a4fd6', decor: [tombe, cierge, tombe, crane]},
-  'Développé militaire': {nom: 'Le Temple d\'Atlas', terre: '#2f6496', mouvement: 'Shoulder press', ciel: ['#2a68a8', '#17305f'], relief: '#3a7cba', boss: '#e0962a', decor: [colonne, nuage('#dcecfb'), colonne, cristal('#d99a22', '#ffe08a')]},
-  'Tractions': {nom: 'La Tour de Traction', terre: '#6b4399', mouvement: 'Pull up', ciel: ['#5a3a86', '#221a4a'], relief: '#6c489c', boss: '#d64f8e', decor: [tourelle, nuage('#b9a9dc'), drapeau, tourelle]}
+  'Squat': {nom: 'La Quête du Skoit', terre: '#2f7d56', mouvement: 'Back squat', image: 'foret', nuit: '8 26 22', feu: '#ffb347', poussiere: '#d8ff7a', ciel: ['#14463f', '#0d2430'], relief: '#1b5246', boss: '#3f9b58', decor: [sapin('#2f8f5b', '#1f6b48'), sapin('#3da35f', '#2a7a4c'), rocher('#5d6b86', '#434e69'), sapin('#2f8f5b', '#1f6b48')]},
+  'Soulevé de terre': {nom: 'Le Donjon du Soulèvement de la Terre', terre: '#7d3a30', mouvement: 'Deadlift', image: 'donjon', nuit: '23 16 29', feu: '#ff8a2b', poussiere: '#ff9a3c', ciel: ['#4a1a1c', '#1a0f1c'], relief: '#5c2622', boss: '#d8452b', decor: [volcan, rocher('#6a4a48', '#4a3238'), cristal('#d98324', '#ffc861'), rocher('#50303a', '#38202b')]},
+  'Développé couché': {nom: 'Le Banc des Damnés', terre: '#57408f', mouvement: 'Bench press', image: 'cimetiere', nuit: '20 14 42', feu: '#a566ff', poussiere: '#c9a9ff', ciel: ['#33215c', '#120e2e'], relief: '#402a72', boss: '#8a4fd6', decor: [tombe, cierge, tombe, crane]},
+  'Développé militaire': {nom: 'Le Temple d\'Atlas', terre: '#2f6496', mouvement: 'Shoulder press', image: 'temple', nuit: '16 34 70', feu: '#ffb84d', poussiere: '#fff0b8', ciel: ['#2a68a8', '#17305f'], relief: '#3a7cba', boss: '#e0962a', decor: [colonne, nuage('#dcecfb'), colonne, cristal('#d99a22', '#ffe08a')]},
+  'Tractions': {nom: 'La Tour de Traction', terre: '#6b4399', mouvement: 'Pull up', image: 'tour', nuit: '34 18 58', feu: '#ff8a5c', poussiere: '#ffa3c7', ciel: ['#5a3a86', '#221a4a'], relief: '#6c489c', boss: '#d64f8e', decor: [tourelle, nuage('#b9a9dc'), drapeau, tourelle]}
 };
 // L'ordre des places partagées avec les autres joueurs. À garder tel quel : il est enregistré sur le serveur.
 const ORDRE = ['Squat', 'Développé couché', 'Soulevé de terre', 'Développé militaire', 'Tractions'];
@@ -70,6 +70,33 @@ function decor(a, graine) {
   }
   return poses.sort((p, q) => p[1] - q[1]).map(([x, y], i) => '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')">' + a.decor[i % a.decor.length] + '</g>').join('');
 }
+// Position des flammes dans les décors, donnée par decors/decors.py : [x, y, taille].
+const FEUX = {
+  cimetiere: {region: [[70,-63.0,1.15],[180,-63.0,1.15],[290,-63.0,1.15],[313.4,112.1,1.0],[105.9,13.6,1.0],[12.1,180.8,1.0],[50.4,-37.9,1.0],[120.8,36.8,1.0]], chemin: [[180,20.2,1.52],[300,20.2,1.52],[35.7,273.4,1.75],[263.1,825.6,1.75],[47.9,836.4,1.75],[305.4,855.5,1.75],[344.7,499.8,1.75],[329.5,906.1,1.75],[19.9,513.4,1.75],[202.1,809.2,1.75],[203.8,139.8,1.75]]},
+  donjon: {region: [[70,-63.0,1.15],[180,-63.0,1.15],[290,-63.0,1.15],[68.4,-8.0,1.0],[237.1,40.9,1.0],[291.6,-15.7,1.0],[35.4,-20.0,1.0]], chemin: [[180,20.2,1.52],[300,20.2,1.52],[50.7,903.5,1.75],[338.6,121.6,1.75],[283.5,774.7,1.75],[69.5,323.1,1.75],[93.4,954.2,1.75],[18.4,128.7,1.75],[322.5,69.8,1.75],[252.0,477.3,1.75],[275.4,829.4,1.75]]},
+  foret: {region: [[70,-63.0,1.15],[180,-63.0,1.15],[290,-63.0,1.15],[253.1,8.4,1.0],[330.3,115.0,1.0],[164.1,46.0,1.0],[99.2,-17.4,1.0],[16.0,178.3,1.0]], chemin: [[180,20.2,1.52],[300,20.2,1.52],[49.9,616.0,1.75],[63.0,661.9,1.75],[328.9,795.1,1.75],[82.5,569.9,1.75],[325.3,336.3,1.75],[72.9,517.3,1.75],[225.6,809.3,1.75],[310.1,667.3,1.75],[347.1,76.7,1.75]]},
+  temple: {region: [[70,-63.0,1.15],[180,-63.0,1.15],[290,-63.0,1.15],[14.1,87.4,1.0],[272.4,-24.4,1.0],[19.3,-16.1,1.0],[179.6,15.7,1.0]], chemin: [[180,20.2,1.52],[300,20.2,1.52],[103.7,301.4,1.75],[322.0,949.6,1.75],[309.6,209.2,1.75],[49.4,664.5,1.75],[38.8,465.5,1.75],[90.2,635.5,1.75],[197.3,929.1,1.75],[25.5,417.7,1.75],[15.0,43.9,1.75]]},
+  tour: {region: [[70,-63.0,1.15],[180,-63.0,1.15],[290,-63.0,1.15],[134.2,43.8,1.0],[161.3,47.0,1.0],[183.4,21.4,1.0],[338.6,70.0,1.0]], chemin: [[180,20.2,1.52],[300,20.2,1.52],[19.4,839.3,1.75],[285.9,171.2,1.75],[336.0,131.1,1.75],[134.0,906.5,1.75],[328.1,754.0,1.75],[20.7,459.5,1.75],[276.7,401.3,1.75],[85.3,959.1,1.75],[333.3,250.4,1.75]]}
+};
+// Halo qui vacille sur chaque flamme allumée, et quelques poussières qui montent (braises, lucioles, âmes...).
+const halos = (a, vue, i) => '<radialGradient id="q-feu' + i + '"><stop offset="0" stop-color="' + a.feu + '" stop-opacity=".85"/><stop offset=".35" stop-color="' + a.feu + '" stop-opacity=".3"/><stop offset="1" stop-color="' + a.feu + '" stop-opacity="0"/></radialGradient>' + FEUX[a.image][vue].map(([x, y, s], k) => '<circle class="q-halo" data-x="' + x + '" data-y="' + y + '" cx="' + x + '" cy="' + y + '" r="' + 21 * s + '" fill="url(#q-feu' + i + ')" style="animation-delay:-' + (k * 0.37 % 1.7).toFixed(2) + 's"/>').join('');
+const poussieres = (a, haut, n) => d3.range(n).map((k) => '<circle class="q-poussiere" cx="' + (25 + (k * 137) % 315) + '" cy="' + Math.round(haut * (0.25 + (k * 0.618) % 0.75)) + '" r="' + (1.2 + k % 3 * 0.5) + '" fill="' + a.poussiere + '" style="animation-delay:-' + (k * 1.3).toFixed(1) + 's;animation-duration:' + (5 + k % 4) + 's"/>').join('');
+// Régions illustrées : la même image éteinte et allumée. L'allumée se dévoile jusqu'à la place du joueur, porte par porte.
+const illustration = (a, vue, etat) => 'img/quetes/' + a.image + '-' + vue + '-' + etat + '.webp?v=1';
+const couronne = (x, y, k) => '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')">' + poly('-16,0 -18,-20 -8,-10 0,-24 8,-10 18,-20 16,0', '#ffd766') + '</g>';
+function fondRegion(a, place) {
+  const f = node('span', 'q-fond'), x = PISTE[place][0], suivante = PISTE[Math.min(N, (Math.floor(place / 4) + 1) * 4)][0];
+  const bord = place === N ? 400 : Math.min(Math.max(x, place >= 4 ? PISTE[place - place % 4][0] + 30 : 0), suivante - (suivante === PISTE[N][0] ? 54 : 32));
+  for (const etat of ['sombre', 'allume']) {
+    const i = node('img'); i.alt = ''; i.loading = 'lazy'; i.decoding = 'async'; i.width = 1080; i.height = 1020; i.src = illustration(a, 'region', etat);
+    if (etat === 'allume') { const m = 'linear-gradient(90deg, #000 ' + (bord - 6) / 3.6 + '%, transparent ' + (bord + 8) / 3.6 + '%)'; i.style.webkitMaskImage = m; i.style.maskImage = m; }
+    f.append(i);
+  }
+  // même repère que l'image : 360 sur 340, le bas de la région au même endroit
+  const vie = node('span', 'q-vie'); vie.innerHTML = '<svg viewBox="0 -140 360 340" aria-hidden="true">' + halos(a, 'region', '-' + a.image) + poussieres(a, 190, 7) + '</svg>';
+  vie.querySelectorAll('.q-halo').forEach((h) => h.classList.toggle('on', Number(h.dataset.x) < bord)); f.append(vie);
+  return f;
+}
 let enMarche = false, refaire = false;
 let ouverte = null, marche = 0; // ouverte : le mouvement dont on regarde le chemin
 
@@ -91,13 +118,13 @@ function regionDe(q, i) {
   t.append(titre, node('span', 'q-but', objectif(q)), node('span', 'q-qui', a.mouvement + (autres.length ? ' · ' + rivalite(q, autres) : '')));
   // les autres marchent sous le chemin ; deux noms trop proches se mettent sur deux lignes
   let x0 = -99, bas = 0; const pions = autres.map((j, k) => ({...j, k})).sort((m, n) => m.place - n.place).map((j) => { const [x, y] = PISTE[j.place]; bas = x - x0 < 46 ? (bas + 1) % 2 : 0; x0 = x; return {...j, x, y, bas: 142 + bas * 32}; });
-  dessin.innerHTML = '<svg viewBox="0 0 360 200" aria-hidden="true">' + plante(a, i + 1, [moi && [moi[0], moi[1] - 24], ...pions.map((p) => [p.x, p.bas])])
+  dessin.innerHTML = '<svg viewBox="0 0 360 200" aria-hidden="true">' + (a.image ? (q.place === N ? couronne(PISTE[N][0], PISTE[N][1] - 30, .8) : '') : plante(a, i + 1, [moi && [moi[0], moi[1] - 24], ...pions.map((p) => [p.x, p.bas])])
     + '<g fill="none" stroke-linecap="round"><path d="M18 118H40" stroke="#090a20" stroke-width="13"/><path d="' + trait(PISTE) + '" stroke="#090a20" stroke-width="13"/><path d="M18 118H40" stroke="#e7cf95" stroke-width="7"/><path d="' + trait(PISTE) + '" stroke="#cfc8e8" stroke-width="7"/>' + (q.place ? '<path d="' + trait(PISTE.slice(0, q.place + 1)) + '" stroke="#f8b133" stroke-width="7"/>' : '') + '</g>'
-    + [4, 8, 12, 16].map((n) => '<g transform="translate(' + PISTE[n] + ') scale(.6)" class="q-porte' + (q.place >= n ? ' on' : '') + '">' + PORTE + '</g>').join('') + '<g transform="translate(' + PISTE[N][0] + ' ' + (PISTE[N][1] + 4) + ') scale(.85)">' + boss(a.boss, q.place === N) + '</g>'
+    + [4, 8, 12, 16].map((n) => '<g transform="translate(' + PISTE[n] + ') scale(.6)" class="q-porte' + (q.place >= n ? ' on' : '') + '">' + PORTE + '</g>').join('') + '<g transform="translate(' + PISTE[N][0] + ' ' + (PISTE[N][1] + 4) + ') scale(.85)">' + boss(a.boss, q.place === N) + '</g>')
     + pions.map((p) => '<g data-joueur="' + p.k + '" transform="translate(' + p.x + ' ' + p.bas + ')"><path d="M0 ' + (p.y - p.bas) + 'V-12" stroke="#ab7bf5" stroke-width="3" stroke-dasharray="3 4"/>' + visage('q-w' + i + '-' + p.k, 11, '#ab7bf5') + '<text y="25" text-anchor="middle"></text></g>').join('')
     + '<g transform="translate(' + moi[0] + ' ' + moi[1] + ')"><path d="M0 -3L-7 -13H7Z" fill="#f8b133" ' + SVG_T + '/><g transform="translate(0 -27)">' + visage('q-m' + i, 17) + '</g></g></svg>';
   dessin.querySelectorAll('[data-joueur]').forEach((g) => { g.querySelector('text').textContent = autres[g.dataset.joueur].nom; });
-  habiller(dessin, autres); b.append(t, dessin); return b;
+  habiller(dessin, autres); if (a.image) { b.classList.add('q-illustree'); b.style.setProperty('--nuit', a.nuit); b.append(fondRegion(a, q.place)); } b.append(t, dessin); return b;
 }
 function monde(el, liste) { const carte = node('section', 'sm-card q-monde-entier'); carte.append(...liste.map(regionDe)); el.replaceChildren(carte); }
 // Les autres joueurs : au-dessus de leur case, ou à côté si elle est déjà prise.
@@ -115,15 +142,16 @@ function chemin(el, q) {
   tete.append(node('h2', 'q-nom', a.nom), node('div', 'sm-note', a.mouvement + (q.actuel == null ? '' : ' · Ton max : ' + valeur(q, q.actuel))), node('p', 'q-but', objectif(q)));
   if (autres.length) tete.append(node('p', 'q-rival', rivalite(q, autres)));
   if (q.exemple) tete.append(node('p', 'sm-note', 'Par exemple ' + kg(q.exemple) + ' × 5 reps.'));
-  monde.innerHTML = '<svg viewBox="0 0 ' + L + ' ' + H + '" role="img"><defs><linearGradient id="q-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a.ciel[0] + '"/><stop offset="1" stop-color="' + a.ciel[1] + '"/></linearGradient></defs><rect width="' + L + '" height="' + H + '" fill="url(#q-ciel)"/><g fill="' + a.relief + '" opacity=".5">'
-    + [130, 340, 550, 760].map((y) => '<path d="M0 ' + y + 'Q100 ' + (y - 60) + ' 200 ' + (y - 8) + 'T360 ' + (y - 40) + 'V' + (y + 80) + 'Q250 ' + (y + 120) + ' 150 ' + (y + 75) + 'T0 ' + (y + 110) + 'Z"/>').join('') + '</g>' + decor(a, Object.keys(AVENTURES).indexOf(q.exercice) + 1)
-    + '<g fill="none" stroke-linecap="round"><path d="' + TRACE + '" stroke="#090a20" stroke-width="20"/><path class="q-sentier" d="' + TRACE + '" stroke="#5b5784" stroke-width="13"/><path class="q-fait" d="' + TRACE + '" stroke="#f8b133" stroke-width="13"/></g>'
-    + POINTS.map(([x, y], i) => (i % 4 || !i ? '<circle class="q-case" data-y="' + y + '" cx="' + x + '" cy="' + y + '" r="' + (i ? 8 : 12) + '" stroke="#090a20" stroke-width="3"/>' : '')).join('')
-    + portes.map((c, k) => { const [x, y] = POINTS[c], g = x < 180, large = 104; return '<g class="q-porte" data-y="' + y + '" transform="translate(' + x + ' ' + y + ')">' + (c === N ? '<g class="q-boss">' + boss(a.boss, false) + '</g><g class="q-ko">' + boss(a.boss, true) + '</g>' : PORTE)
+  monde.innerHTML = '<svg viewBox="0 0 ' + L + ' ' + H + '" role="img"><defs><linearGradient id="q-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a.ciel[0] + '"/><stop offset="1" stop-color="' + a.ciel[1] + '"/></linearGradient>' + (a.image ? '<linearGradient id="q-fondu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="q-lumiere" maskUnits="userSpaceOnUse" x="0" y="0" width="' + L + '" height="' + H + '"><g class="q-lueur"><rect y="-30" width="' + L + '" height="30.5" fill="url(#q-fondu)"/><rect width="' + L + '" height="' + 2 * H + '" fill="#fff"/></g></mask>' : '') + '</defs><rect width="' + L + '" height="' + H + '" fill="url(#q-ciel)"/>'
+    + (a.image ? ['sombre', 'allume'].map((e) => '<image width="' + L + '" height="' + H + '" href="' + illustration(a, 'chemin', e) + '"' + (e === 'allume' ? ' mask="url(#q-lumiere)"' : '') + '/>').join('') + halos(a, 'chemin', '') + poussieres(a, H, 16) : '<g fill="' + a.relief + '" opacity=".5">'
+    + [130, 340, 550, 760].map((y) => '<path d="M0 ' + y + 'Q100 ' + (y - 60) + ' 200 ' + (y - 8) + 'T360 ' + (y - 40) + 'V' + (y + 80) + 'Q250 ' + (y + 120) + ' 150 ' + (y + 75) + 'T0 ' + (y + 110) + 'Z"/>').join('') + '</g>' + decor(a, Object.keys(AVENTURES).indexOf(q.exercice) + 1))
+    + '<g fill="none" stroke-linecap="round"><path class="q-ombre" d="' + TRACE + '" stroke="#090a20" stroke-width="20"/><path class="q-sentier" d="' + TRACE + '" stroke="#5b5784" stroke-width="13"/><path class="q-fait" d="' + TRACE + '" stroke="#f8b133" stroke-width="13"/></g>'
+    + POINTS.map(([x, y], i) => (i % 4 || !i ? '<circle class="q-case" data-y="' + y + '" cx="' + x + '" cy="' + y + '" r="' + (a.image ? 5 : i ? 8 : 12) + '" stroke="#090a20" stroke-width="3"/>' : '')).join('')
+    + portes.map((c, k) => { const [x, y] = POINTS[c], g = x < 180, large = 104; return '<g class="q-porte" data-y="' + y + '" transform="translate(' + x + ' ' + y + ')">' + (a.image ? (c === N ? '<g class="q-ko">' + couronne(0, -50, 1.2) + '</g>' : '') : c === N ? '<g class="q-boss">' + boss(a.boss, false) + '</g><g class="q-ko">' + boss(a.boss, true) + '</g>' : PORTE)
       + '<g transform="translate(' + (g ? 60 : -60 - large) + ' -26)"><rect width="' + large + '" height="38" rx="9" fill="#0a0c22" stroke="#4a4d8f" stroke-width="2"/><text x="' + large / 2 + '" y="16" text-anchor="middle" class="q-niv">' + niveauDe(k) + '</text><text x="' + large / 2 + '" y="31" text-anchor="middle" class="q-kg">' + valeur(q, q.portes[k]) + '</text></g></g>'; }).join('')
     + pions(q, autres) + '<g class="q-heros"><path d="M0 -4L-9 -18H9Z" fill="#f8b133" ' + SVG_T + '/><g transform="translate(0 -34)">' + visage('q-vh', 22) + '</g></g></svg>';
-  carte.append(tete, monde); el.replaceChildren(retour, carte);
-  const svg = monde.firstChild, trace = svg.querySelector('.q-sentier'), fait = svg.querySelector('.q-fait'), heros = svg.querySelector('.q-heros'), long = trace.getTotalLength(); habiller(svg, autres);
+  carte.append(tete, monde); carte.classList.toggle('q-illustre', !!a.image); el.replaceChildren(retour, carte);
+  const svg = monde.firstChild, trace = svg.querySelector('.q-sentier'), fait = svg.querySelector('.q-fait'), heros = svg.querySelector('.q-heros'), lueur = svg.querySelector('.q-lueur'), long = trace.getTotalLength(); habiller(svg, autres);
   svg.querySelectorAll('.q-autre').forEach((g) => { g.querySelector('text').textContent = autres[g.dataset.joueur].nom; });
   svg.setAttribute('aria-label', a.nom + ' : case ' + q.place + ' sur ' + N + '. Portes : ' + portes.map((c, k) => niveauDe(k) + ' à ' + valeur(q, q.portes[k]) + (q.place >= c ? ', franchie' : '')).join(' ; ') + '.' + (autres.length ? ' Autres joueurs : ' + autres.map((j) => j.nom + ', case ' + j.place).join(' ; ') + '.' : ''));
   // le sentier monte toujours : on retrouve chaque case par sa hauteur
@@ -131,7 +159,12 @@ function chemin(el, q) {
   fait.style.strokeDasharray = long + ' ' + long;
   const poser = (d) => {
     const p = trace.getPointAtLength(d); fait.style.strokeDashoffset = long - d; fait.style.opacity = d > 0 ? 1 : 0; heros.setAttribute('transform', 'translate(' + p.x + ' ' + p.y + ')');
-    svg.querySelectorAll('[data-y]').forEach((x) => x.classList.toggle('on', Number(x.dataset.y) >= p.y - 2));
+    let clair = 0;
+    if (lueur) { // une porte s'éclaire d'un coup quand on l'atteint, jamais avant
+      const n = portes.filter((c) => POINTS[c][1] >= p.y - 2).length, y = Math.max(Math.min(p.y - 5, n ? POINTS[portes[n - 1]][1] - 48 : H), n < 5 ? POINTS[portes[n]][1] + 36 : -40);
+      clair = n === 5 ? -40 : y; lueur.setAttribute('transform', 'translate(0 ' + clair + ')');
+    }
+    svg.querySelectorAll('[data-y]').forEach((x) => x.classList.toggle('on', Number(x.dataset.y) >= (x.classList.contains('q-halo') ? clair : p.y - 2)));
   };
   const montrer = () => { const r = heros.getBoundingClientRect(); window.scrollBy({top: r.top - window.innerHeight * 0.55, behavior: 'instant'}); };
   const fin = longueur(q.place), debut = longueur(vu); cancelAnimationFrame(marche);
