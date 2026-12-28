@@ -327,8 +327,8 @@
     };
     // le décor de la prochaine séance, et le héros en médaillon comme sur les cartes des quêtes
     const lieu = $('accueil').dataset.lieu, NUIT = {foret: '8 26 22', desert: '38 24 20', cimetiere: '20 14 42', temple: '16 34 70', lave: '24 14 24'}[lieu], JAUNE = '#f2b600', CLAIR = '#e4e4d9';
-    const fond = new Image(); fond.src = 'img/quetes/' + lieu + '-region-allume.webp?v=3'; await fond.decode();
-    g.fillStyle = 'rgb(' + NUIT + ')'; g.fillRect(0, 0, W, H); g.drawImage(fond, 0, 0, W, 1020);
+    const fond = new Image(); fond.src = 'img/accueil/' + lieu + '-tel.webp'; await fond.decode();
+    g.fillStyle = 'rgb(' + NUIT + ')'; g.fillRect(0, 0, W, H); g.drawImage(fond, 0, 0, W, 900);
     const nuit = g.createLinearGradient(0, 380, 0, 900); nuit.addColorStop(0, 'rgb(' + NUIT + ' / 0)'); nuit.addColorStop(1, 'rgb(' + NUIT + ')'); g.fillStyle = nuit; g.fillRect(0, 380, W, 660);
     const rond = (r, col) => { g.beginPath(); g.arc(W / 2, 450, r, 0, 7); if (col) { g.fillStyle = col; g.fill(); } };
     rond(336, '#17181c'); rond(322, JAUNE); g.save(); rond(306); g.clip(); g.translate(W / 2 - 340, 144); g.drawImage(im, 0, 0, 680, 680); g.scale(680 / W, 680 / W); decor(g, m.ambiance, W); g.restore();

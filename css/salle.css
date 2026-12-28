@@ -98,7 +98,7 @@ html, body.b, .b .sm { background: #0b1311; } .b .sm { color: #fff; --creme: #f1
 .b .b-semaine, .b .b-derniere { background: none; color: #fff; } .b .b-semaine p { color: #d5d8cd; } .b .b-tache b { color: var(--jaune); }
 .b .b-jauge i { height: 12px; border: 0; background: rgb(255 255 255 / .2); } .b .b-jauge i.on, .b .b-tache.on .b-jauge i { background: var(--jaune); } .b .b-tache.on small { color: var(--jaune); }
 .b .b-res em { color: #c3c9bf; } .b .b-res.hausse em { color: #7fdc8f; } .b .b-res.baisse em { color: #ffb3a1; }
-.b .b-derniere { padding-bottom: 210px; background: linear-gradient(rgb(var(--nuit)), rgb(var(--nuit) / .1) 60%, rgb(var(--nuit) / .5)) 0 100% / 100% 230px no-repeat, var(--lieu-nuit) 50% 0 / 100% auto no-repeat; background-position: 0 100%, 50% calc(100% + 150px); }
+.b .b-derniere { padding-bottom: 34px; }
 /* Classement : chaque carte est le lieu de son mouvement */
 .b #classement { gap: 0; } .b #classement .jh-cartes { gap: 0; grid-auto-rows: auto; } .b #classement > .sm-card { padding-bottom: 18px; background: none; }
 .b #classement .sm-card { --color-fg: #fff; --color-fg-muted: #e4e4d9; color: #fff; } .b #classement .jh-cartes .sm-card { padding: 0 18px 24px; background: rgb(var(--nuit)); }
@@ -113,7 +113,6 @@ html, body.b, .b .sm { background: #0b1311; } .b .sm { color: #fff; --creme: #f1
 
 .b .b-barre svg rect { stroke: rgb(241 234 217 / .75); stroke-width: 1; paint-order: stroke; }
 .b .d-haut { padding-top: 104px; background-image: linear-gradient(transparent 42%, rgb(var(--nuit) / .7) 74%, rgb(var(--nuit))), var(--lieu); } .b .d-total .d-haut { background: none; } .b .d-total .d-haut::after { background: linear-gradient(transparent 42%, rgb(var(--nuit) / .7) 74%, rgb(var(--nuit))); }
-.b .b-derniere { padding-bottom: 180px; }
 
 /* Moi, fenêtres et pages de texte : le même fond de nuit que les cartes */
 .b .m-sous button { color: #b7bfb8; } .b .m-sous button[aria-pressed="true"] { border-color: var(--jaune); color: #fff; }
@@ -129,13 +128,6 @@ html, body.b, .b .sm { background: #0b1311; } .b .sm { color: #fff; --creme: #f1
   .b .b-force .sm-step-img { width: 78%; }
   .b #classement .jh-cartes { gap: 14px; grid-auto-rows: 1fr; } .b #classement > .sm-card { padding: 0 0 20px; } .b #classement .jh-cartes .sm-card { padding: 0 24px 24px; } .b .d-haut { margin: 0 -24px 6px; padding: 104px 24px 8px; }
   .b .q-region + .q-region { margin-top: 14px; } .b .sm-page:not(#accueil) { gap: 14px; } .b .sm-grid2, .b .sm-hero { gap: 14px; }
-}
-@media (min-width: 900px) {
-  #accueil[data-lieu="foret"] { --lieu: url(../img/quetes/foret-region-allume-grand.webp?v=3); }
-  #accueil[data-lieu="desert"] { --lieu: url(../img/quetes/desert-region-allume-grand.webp?v=3); }
-  #accueil[data-lieu="cimetiere"] { --lieu: url(../img/quetes/cimetiere-region-allume-grand.webp?v=3); }
-  #accueil[data-lieu="temple"] { --lieu: url(../img/quetes/temple-region-allume-grand.webp?v=3); }
-  #accueil[data-lieu="lave"] { --lieu: url(../img/quetes/lave-region-allume-grand.webp?v=3); }
 }
 /* le dégradé dépasse d'un pixel, sinon un filet de décor reste visible en bas */
 .b .b-heros { background-size: 100% calc(100% + 2px), 100% auto; background-repeat: no-repeat; background-color: rgb(var(--nuit)); } .b .d-haut { background-size: 100% calc(100% + 2px), 100% auto; background-position: 0 0, 50% 0; background-repeat: no-repeat; } .b .d-total .d-haut::after { bottom: -1px; }
@@ -153,4 +145,19 @@ html, body.b, .b .sm { background: #0b1311; } .b .sm { color: #fff; --creme: #f1
   .b .q-region::before { content: ""; z-index: -2; inset: -90px; width: auto; height: auto; max-height: none; margin: 0; box-shadow: none; background: linear-gradient(90deg, rgb(var(--nuit) / .8), rgb(var(--nuit) / .45) 45%, rgb(var(--nuit) / .3)), var(--lieu-nuit) 50% 30% / cover; filter: blur(38px); }
   .b .q-region .q-texte { gap: 8px; padding: 0 12px 0 0; } .b .q-texte::before, .b .q-fond::after { content: none; } .b .q-titre { flex-direction: column-reverse; gap: 12px; } .b .q-nom { font-size: 36px; } .b .q-but { font-size: 20px; } .b .q-qui { font-size: 16px; line-height: 1.4; }
   .b .q-dessin { padding-top: calc(var(--c) * .15); padding-bottom: 14px; } .b .q-fond { left: calc(50% + (var(--t) - var(--c)) / 2); right: auto; width: var(--c); -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 90%, transparent); }
+}
+/* Accueil : le lieu de la prochaine séance, vu depuis le sol (decors/accueil.py) */
+#accueil[data-lieu="foret"] { --vue: url(../img/accueil/foret-tel.webp); }
+#accueil[data-lieu="desert"] { --vue: url(../img/accueil/desert-tel.webp); }
+#accueil[data-lieu="cimetiere"] { --vue: url(../img/accueil/cimetiere-tel.webp); }
+#accueil[data-lieu="temple"] { --vue: url(../img/accueil/temple-tel.webp); }
+#accueil[data-lieu="lave"] { --vue: url(../img/accueil/lave-tel.webp); }
+.b .b-heros { height: 350px; background-image: linear-gradient(transparent 46%, rgb(var(--nuit) / .72) 72%, rgb(var(--nuit)) 98%), var(--vue); background-position: 0 0, 50% 0; background-size: 100% calc(100% + 2px), cover; }
+@media (min-width: 900px) {
+  #accueil[data-lieu="foret"] { --vue: url(../img/accueil/foret.webp); }
+  #accueil[data-lieu="desert"] { --vue: url(../img/accueil/desert.webp); }
+  #accueil[data-lieu="cimetiere"] { --vue: url(../img/accueil/cimetiere.webp); }
+  #accueil[data-lieu="temple"] { --vue: url(../img/accueil/temple.webp); }
+  #accueil[data-lieu="lave"] { --vue: url(../img/accueil/lave.webp); }
+  .b .b-heros { height: clamp(440px, 36vw, 640px); background-image: linear-gradient(transparent 50%, rgb(var(--nuit) / .66) 78%, rgb(var(--nuit)) 99%), var(--vue); background-position: 0 0, 50% 18%; }
 }
