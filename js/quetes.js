@@ -8,10 +8,10 @@ const poly = (p, c) => '<polygon points="' + p + '" fill="' + c + '" ' + SVG_T +
 
 const AVENTURES = {
   'Squat': {nom: 'La Quête du Skoit', mouvement: 'Back squat', image: 'foret', nuit: '8 26 22', feu: '#ffb347', poussiere: '#d8ff7a'},
-  'Soulevé de terre': {nom: 'Le Donjon du Soulèvement de la Terre', mouvement: 'Deadlift', image: 'donjon', nuit: '23 16 29', feu: '#ff8a2b', poussiere: '#ff9a3c'},
+  'Soulevé de terre': {nom: 'Le Désert du Soulèvement de la Terre', mouvement: 'Deadlift', image: 'desert', nuit: '38 24 20', feu: '#ffb04a', poussiere: '#ffe2a0'},
   'Développé couché': {nom: 'Le Banc des Damnés', mouvement: 'Bench press', image: 'cimetiere', nuit: '20 14 42', feu: '#a566ff', poussiere: '#c9a9ff'},
   'Développé militaire': {nom: 'Le Temple d\'Atlas', mouvement: 'Shoulder press', image: 'temple', nuit: '16 34 70', feu: '#ffb84d', poussiere: '#fff0b8'},
-  'Tractions': {nom: 'La Tour de Traction', mouvement: 'Pull up', image: 'tour', nuit: '34 18 58', feu: '#ff8a5c', poussiere: '#ffa3c7'}
+  'Tractions': {nom: 'La Tour de Traction', mouvement: 'Pull up', image: 'lave', nuit: '24 14 24', feu: '#ff8a2b', poussiere: '#ff9a3c'}
 };
 // L'ordre des places partagées avec les autres joueurs. À garder tel quel : il est enregistré sur le serveur.
 const ORDRE = ['Squat', 'Développé couché', 'Soulevé de terre', 'Développé militaire', 'Tractions'];
@@ -45,11 +45,11 @@ function bordDe(i) {
 }
 // Position des flammes dans les décors, donnée par decors/decors.py : [x, y, taille].
 const FEUX = {
-  cimetiere: [[70,-63.0,1.15],[180,-63.0,1.15],[290,-63.0,1.15],[313.4,112.1,1.0],[105.9,13.6,1.0],[12.1,180.8,1.0],[50.4,-37.9,1.0],[120.8,36.8,1.0]],
-  donjon: [[70,-63.0,1.15],[180,-63.0,1.15],[290,-63.0,1.15],[68.4,-8.0,1.0],[237.1,40.9,1.0],[291.6,-15.7,1.0],[35.4,-20.0,1.0]],
-  foret: [[70,-63.0,1.15],[180,-63.0,1.15],[290,-63.0,1.15],[253.1,8.4,1.0],[330.3,115.0,1.0],[164.1,46.0,1.0],[99.2,-17.4,1.0],[16.0,178.3,1.0]],
-  temple: [[70,-63.0,1.15],[180,-63.0,1.15],[290,-63.0,1.15],[14.1,87.4,1.0],[272.4,-24.4,1.0],[19.3,-16.1,1.0],[179.6,15.7,1.0]],
-  tour: [[70,-63.0,1.15],[180,-63.0,1.15],[290,-63.0,1.15],[134.2,43.8,1.0],[161.3,47.0,1.0],[183.4,21.4,1.0],[338.6,70.0,1.0]]
+  cimetiere: [[70,-63.0,1.15],[180,-63.0,1.15],[290,-63.0,1.15],[37.5,-15.5,1.0],[117.0,27.8,1.0],[20.9,163.8,1.0],[241.9,-8.8,1.0],[230.4,-37.8,1.0]],
+  desert: [[70,-63.0,1.15],[180,-63.0,1.15],[290,-63.0,1.15],[53.3,52.8,1.0],[149.5,-16.8,1.0],[13.6,-33.0,1.0]],
+  foret: [[70,-63.0,1.15],[180,-63.0,1.15],[290,-63.0,1.15],[44.7,48.9,1.0],[120.9,-34.8,1.0],[18.8,79.6,1.0],[124.7,37.9,1.0]],
+  temple: [[70,-63.0,1.15],[180,-63.0,1.15],[290,-63.0,1.15],[167.9,59.8,1.0],[66.7,-32.1,1.0],[74.9,16.6,1.0],[23.7,160.0,1.0]],
+  lave: [[70,-63.0,1.15],[180,-63.0,1.15],[290,-63.0,1.15],[100.7,111.3,1.0],[269.6,57.0,1.0],[28.8,30.8,1.0],[312.3,99.5,1.0]]
 };
 // Halo sur chaque flamme allumée, et quelques poussières qui montent (braises, lucioles, âmes...).
 // Ce sont des éléments à part, posés sur le décor : le téléphone les anime sans redessiner l'image.
@@ -63,18 +63,21 @@ function animations(a) {
 }
 // Le même décor existe éteint et allumé. Les deux sont mélangés sur une toile : le téléphone n'a qu'une image fixe à afficher.
 const image = (url) => { const i = new Image(); i.src = url; return i.decode().then(() => (window.createImageBitmap ? createImageBitmap(i) : i)); };
+// Un grand écran très fin demande des images plus grandes ; ailleurs, les légères suffisent.
+const GRAND = matchMedia('(min-width: 900px) and (min-resolution: 1.4dppx)');
 function toile(a) {
-  const c = node('canvas', 'q-toile'), ctx = c.getContext('2d'), W = c.width = 1080, H = c.height = 1020, P = 12;
+  const grand = GRAND.matches, px = grand ? 5 : 3; // points de l'image par unité de la carte
+  const c = node('canvas', 'q-toile'), ctx = c.getContext('2d'), W = c.width = 360 * px, H = c.height = 340 * px, P = 12;
   let paire = null, voulu = 0, peint = null, definitif = false, demande = false;
   const morceau = (img, de, fin, alpha) => { fin = Math.min(fin, W); if (fin <= de) return; ctx.globalAlpha = alpha; ctx.drawImage(img, de, 0, fin - de, H, de, 0, fin - de, H); };
   const peindre = () => {
-    if (!paire) return; const [sombre, allume] = paire, b = Math.max(0, Math.round((voulu - 6) * 3));
-    if (voulu !== peint) { morceau(sombre, 0, W, 1); morceau(allume, 0, b, 1); for (let k = 0; k < P; k++) morceau(allume, b + k * 4, b + k * 4 + 4, 1 - (k + 0.5) / P); peint = voulu; }
+    if (!paire) return; const [sombre, allume] = paire, b = Math.max(0, Math.round((voulu - 6) * px));
+    if (voulu !== peint) { morceau(sombre, 0, W, 1); morceau(allume, 0, b, 1); for (let k = 0; k < P; k++) morceau(allume, b + k * (px + 1), b + (k + 1) * (px + 1), 1 - (k + 0.5) / P); peint = voulu; }
     if (definitif) { paire.forEach((i) => i.close && i.close()); paire = null; } // plus rien ne bougera : on libère la mémoire
   };
   // pendant la marche, on repeint par petits pas plutôt qu'à chaque image
   c.eclairer = (bord, fini) => { if (!fini && peint !== null && Math.abs(bord - peint) < 5) return; voulu = bord; definitif = fini; peindre(); };
-  c.prete = new Promise((r) => { c.charger = () => { if (demande) return; demande = true; Promise.all(['sombre', 'allume'].map((e) => image('img/quetes/' + a.image + '-region-' + e + '.webp?v=1'))).then((l) => { paire = l; peindre(); }).catch(() => {}).then(r); }; });
+  c.prete = new Promise((r) => { c.charger = () => { if (demande) return; demande = true; Promise.all(['sombre', 'allume'].map((e) => image('img/quetes/' + a.image + '-region-' + e + (grand ? '-grand' : '') + '.webp?v=3'))).then((l) => { paire = l; peindre(); }).catch(() => {}).then(r); }; });
   return c;
 }
 // Les décors se préparent dès l'ouverture de l'onglet, pour ne pas gêner le défilement. Rien ne bouge hors de l'écran.
@@ -83,39 +86,41 @@ const veille = new IntersectionObserver((l) => l.forEach((x) => x.target.classLi
 const depart = new IntersectionObserver((l) => l.forEach((x) => { if (x.isIntersecting) { depart.unobserve(x.target); x.target.partir(); } }), {threshold: 0.6});
 
 let enMarche = 0, refaire = false;
-const ouvertes = new Set(); // les mouvements dont on regarde les portes
 function habiller(svg, autres) {
   const t = dash.data('titre').data[0], p = dash.data('profil').data[0];
   svg.querySelectorAll('.q-image').forEach((i) => { const g = i.closest('[data-joueur]'), j = g && autres[g.dataset.joueur]; i.setAttribute('href', j ? window.MX_IMG(j.rang, j.avatar) : window.MX_IMG(t ? t.rang : 0, p && p.avatar)); });
 }
-function detailDe(q, id) {
-  const d = node('div', 'q-detail'), l = node('ol', 'q-portes'); d.id = id;
-  PORTES.forEach((c, k) => {
-    const passee = q.place >= c, li = node('li', passee ? 'on' : c - q.place <= 4 ? 'q-suivante' : ''), v = node('b', null, valeur(q, q.portes[k]));
-    if (passee) { v.append(' ✓'); v.append(node('span', 'q-lu', ' franchie')); }
-    li.append(node('span', null, niveauDe(k) + (c === N ? ' (boss)' : '')), v); l.append(li);
-  });
-  d.append(l); const infos = [q.actuel == null ? '' : 'Ton max : ' + valeur(q, q.actuel) + '.', q.exemple ? 'Pour avancer, par exemple ' + kg(q.exemple) + ' × 5 reps.' : ''].filter(Boolean).join(' ');
-  if (infos) d.append(node('p', 'q-infos', infos));
-  return d;
+// Le poids de chaque porte : au-dessus pour celles du haut, en dessous pour celles du bas et le boss.
+const PANCARTES = PORTES.map((n) => { const [x, y] = piste(n); return [n === N ? x + 3 : x, n === N ? 96 : y < 88 ? 0 : 134]; });
+// Les autres se rangent sous le chemin, sans cacher un poids ni un autre joueur.
+function ranger(autres) {
+  const pris = PANCARTES.map(([x, y]) => [x - 31, y - 10, x + 31, y + 10]), poses = autres.map((j, k) => ({...j, k})).sort((m, n) => m.place - n.place);
+  for (const p of poses) {
+    const [x, y] = piste(p.place), large = Math.max(16, p.nom.length * 4.8), boite = (a, b) => [a - large, b - 15, a + large, b + 27];
+    const choix = [0, -24, 24, -48, 48, -72, 72].flatMap((d) => [[x + d, 142], [x + d, 171]]).filter(([a]) => a - large >= 24 && a + large <= 356).sort((a, b) => Math.abs(a[0] - x) + (a[1] - 142) / 3 - Math.abs(b[0] - x) - (b[1] - 142) / 3);
+    const [a, b] = choix.find(([a, b]) => { const m = boite(a, b); return pris.every((o) => m[2] <= o[0] || m[0] >= o[2] || m[3] <= o[1] || m[1] >= o[3]); }) || [Math.min(x, 356 - large), 171];
+    Object.assign(p, {x, y, a, b}); pris.push(boite(a, b));
+  }
+  return poses;
 }
 function regionDe(q, i) {
-  const a = AVENTURES[q.exercice], app = window.APP.quetes, autres = joueurs(q), vu = Math.min(app.vu(q.exercice) ?? 0, q.place), id = 'q-detail-' + i;
-  const bloc = node('div', 'q-bloc'), b = node('button', 'q-region'), t = node('span', 'q-texte'), dessin = node('span', 'q-dessin'), fond = node('span', 'q-fond'), decor = toile(a), vie = animations(a), detail = detailDe(q, id), plus = node('span', 'q-plus');
-  bloc.style.setProperty('--nuit', a.nuit); b.type = 'button'; b.setAttribute('aria-controls', id);
-  const ouvrir = (oui) => { detail.hidden = !oui; b.setAttribute('aria-expanded', oui); plus.textContent = oui ? 'Masquer les portes' : 'Voir les portes'; if (oui) ouvertes.add(q.exercice); else ouvertes.delete(q.exercice); };
-  b.onclick = () => ouvrir(detail.hidden); ouvrir(ouvertes.has(q.exercice));
-  const titre = node('span', 'q-titre'); titre.append(node('span', 'q-nom', a.nom)); if (q.place > vu) titre.append(node('span', 'q-neuf', 'Nouveau'));
-  t.append(titre, node('span', 'q-but', objectif(q)), node('span', 'q-qui', a.mouvement + (autres.length ? ' · ' + rivalite(q, autres) : '')), plus);
-  // les autres marchent sous le chemin ; deux noms trop proches se mettent sur deux lignes
-  let x0 = -99, bas = 0; const pions = autres.map((j, k) => ({...j, k})).sort((m, n) => m.place - n.place).map((j) => { const [x, y] = piste(j.place); bas = x - x0 < 46 ? (bas + 1) % 2 : 0; x0 = x; return {...j, x, y, bas: 142 + bas * 32}; });
-  dessin.innerHTML = '<svg viewBox="0 0 360 200" aria-hidden="true"><g class="q-couronne" transform="translate(320 28) scale(.8)">' + poly('-16,0 -18,-20 -8,-10 0,-24 8,-10 18,-20 16,0', '#ffd766') + '</g>'
-    + pions.map((p) => '<g data-joueur="' + p.k + '" transform="translate(' + p.x + ' ' + p.bas + ')"><path d="M0 ' + (p.y - p.bas) + 'V-12" stroke="#ab7bf5" stroke-width="3" stroke-dasharray="3 4"/>' + visage('q-w' + i + '-' + p.k, 11, '#ab7bf5') + '<text y="25" text-anchor="middle"></text></g>').join('')
-    + '<g class="q-heros"><path d="M0 -3L-7 -13H7Z" fill="#f8b133" ' + SVG_T + '/><g transform="translate(0 -27)">' + visage('q-m' + i, 17) + '</g></g></svg>';
+  const a = AVENTURES[q.exercice], app = window.APP.quetes, autres = joueurs(q), vu = Math.min(app.vu(q.exercice) ?? 0, q.place);
+  const b = node('article', 'q-region'), t = node('span', 'q-texte'), dessin = node('span', 'q-dessin'), fond = node('span', 'q-fond'), decor = toile(a), vie = animations(a);
+  b.style.setProperty('--nuit', a.nuit);
+  const titre = node('span', 'q-titre'); titre.append(node('h2', 'q-nom', a.nom)); if (q.place > vu) titre.append(node('span', 'q-neuf', 'Nouveau'));
+  t.append(titre, node('span', 'q-but', objectif(q)), node('span', 'q-qui', a.mouvement + (q.actuel == null ? '' : ' · Ton max : ' + valeur(q, q.actuel)) + (q.exemple ? ' · Essaie ' + kg(q.exemple) + '\u00a0×\u00a05' : '')));
+  if (autres.length) t.append(node('span', 'q-qui q-rival', rivalite(q, autres)));
+  const pions = ranger(autres);
+  dessin.innerHTML = '<svg viewBox="0 0 360 200" role="img"><g class="q-couronne" transform="translate(320 28) scale(.8)">' + poly('-16,0 -18,-20 -8,-10 0,-24 8,-10 18,-20 16,0', '#ffd766') + '</g>'
+    + pions.map((p) => '<path d="M' + p.x + ' ' + p.y + 'L' + p.a + ' ' + (p.b - 12) + '" stroke="#ab7bf5" stroke-width="3" stroke-dasharray="3 4"/>').join('')
+    + PANCARTES.map(([x, y], k) => '<g class="q-poids" transform="translate(' + x + ' ' + y + ')"><g class="q-taille"><rect x="-29"y="-9.5" width="58" height="19" rx="6"/><text y="5" text-anchor="middle">' + valeur(q, q.portes[k]) + '</text></g></g>').join('')
+    + pions.map((p) => '<g data-joueur="' + p.k + '" transform="translate(' + p.a + ' ' + p.b + ')"><g class="q-taille">' + visage('q-w' + i + '-' + p.k, 11, '#ab7bf5') + '<text y="25" text-anchor="middle"></text></g></g>').join('')
+    + '<g class="q-heros"><g class="q-moi"><path d="M0 -3L-7 -13H7Z" fill="#f8b133" ' + SVG_T + '/><g transform="translate(0 -27)">' + visage('q-m' + i, 17) + '</g></g></g></svg>';
   dessin.querySelectorAll('[data-joueur]').forEach((g) => { g.querySelector('text').textContent = autres[g.dataset.joueur].nom; });
-  habiller(dessin, autres); fond.append(decor, vie); b.append(fond, t, dessin); bloc.append(b, detail);
-  const heros = dessin.querySelector('.q-heros'), couronne = dessin.querySelector('.q-couronne');
-  const poser = (k, fini) => { const bord = bordDe(k); heros.setAttribute('transform', 'translate(' + piste(k) + ')'); decor.eclairer(bord, fini); vie.eclairer(bord); couronne.classList.toggle('on', k >= N); };
+  habiller(dessin, autres); fond.append(decor, vie); b.append(fond, t, dessin);
+  dessin.firstChild.setAttribute('aria-label', 'Case ' + q.place + ' sur ' + N + '. Portes : ' + PORTES.map((c, k) => niveauDe(k) + ' à ' + valeur(q, q.portes[k]) + (q.place >= c ? ', franchie' : '')).join(' ; ') + '.' + (autres.length ? ' Autres joueurs : ' + autres.map((j) => j.nom + ', case ' + j.place).join(' ; ') + '.' : ''));
+  const heros = dessin.querySelector('.q-heros'), couronne = dessin.querySelector('.q-couronne'), poids = [...dessin.querySelectorAll('.q-poids')];
+  const poser = (k, fini) => { const bord = bordDe(k); heros.setAttribute('transform', 'translate(' + piste(k) + ')'); decor.eclairer(bord, fini); vie.eclairer(bord); couronne.classList.toggle('on', k >= N); poids.forEach((g, n) => g.classList.toggle('on', k >= PORTES[n])); };
   const immobile = q.place === vu || calme(); poser(immobile ? q.place : vu, immobile);
   // L'avatar rejoint sa nouvelle case quand la région arrive à l'écran et que son décor est là.
   b.partir = () => {
@@ -129,17 +134,16 @@ function regionDe(q, i) {
     Promise.race([decor.prete, new Promise((r) => setTimeout(r, 3000))]).then(() => requestAnimationFrame(avancer));
   };
   reserve.observe(b); veille.observe(b); if (q.place !== app.vu(q.exercice)) depart.observe(b);
-  return bloc;
+  return b;
 }
 dash.draw('quetes', (el) => {
   const l = quetes(); if (!window.APP || !window.APP.quetes) return;
   if (enMarche) { refaire = true; return; } // on laisse les avatars arriver avant de redessiner
   refaire = false; [reserve, veille, depart].forEach((o) => o.disconnect());
   if (!l.length) return el.replaceChildren(node('p', 'sm-card', 'Ajoute ton poids dans les Réglages pour ouvrir tes quêtes : il sert à fixer les charges de chaque porte.'));
-  const garde = el.contains(document.activeElement) ? [...el.querySelectorAll('.q-region')].indexOf(document.activeElement) : -1;
   const carte = node('section', 'sm-card q-monde-entier'); carte.append(...Object.keys(AVENTURES).map((n) => l.find((x) => x.exercice === n)).map(regionDe)); el.replaceChildren(carte);
-  if (garde >= 0) el.querySelectorAll('.q-region')[garde].focus({preventScroll: true});
 });
+GRAND.addEventListener('change', () => dash.draw('quetes'));
 dash.draw('pastille-quetes', (el) => {
   const app = window.APP && window.APP.quetes, n = app ? quetes().filter((q) => q.place > (app.vu(q.exercice) ?? 0)).length : 0;
   el.hidden = !n; el.textContent = n; el.setAttribute('aria-label', ', ' + n + (n > 1 ? ' quêtes ont avancé' : ' quête a avancé'));
