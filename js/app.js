@@ -1,4 +1,4 @@
-// Connexion à Hevy, réglages, carte à partager, classement et groupe privé.
+// Connexion à Hevy, réglages, carte à partager et classement.
 (() => {
   const $ = (id) => document.getElementById(id);
   const lire = (k, def) => { try { return JSON.parse(localStorage.getItem('jh.' + k)) ?? def; } catch (e) { return def; } };
@@ -88,7 +88,7 @@
     await partager();
   }
   const retour = () => location.origin + location.pathname;
-  $('btn-connect').onclick = () => { $('connect-msg').textContent = pret ? '' : 'La connexion s\'activera une fois l\'app déclarée chez Hevy. En attendant, tu es en mode démo.'; $('go-connect').disabled = !pret; $('connect-invite').hidden = !lire('invitation', null); $('dlg-connect').showModal(); };
+  $('btn-connect').onclick = () => { $('connect-msg').textContent = pret ? '' : 'La connexion s\'activera une fois l\'app déclarée chez Hevy. En attendant, tu es en mode démo.'; $('go-connect').disabled = !pret; $('dlg-connect').showModal(); };
   $('go-connect').onclick = () => {
     const etat = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
     // Gardé pour tout le navigateur, 15 minutes : sur iPhone, l'app Hevy répond dans un nouvel onglet.
@@ -149,11 +149,9 @@
   let sur = false;
   $('btn-off').onclick = async () => {
     if (!sur) { sur = true; $('btn-off').textContent = 'Appuie encore pour tout effacer'; setTimeout(() => { sur = false; $('btn-off').textContent = 'Déconnecter et effacer mes données'; }, 5000); return; }
-    if (lire('groupe', null)) {
-      try { await serveur({action: 'groupe_quitter', jeton: lire('groupe', null).jeton}); }
-      catch (e) { $('profil-msg').textContent = 'Tes scores n\'ont pas pu être retirés du groupe. Rien n\'est effacé : réessaie dans un instant.'; return; }
-    }
-    enMemoire = null; ['session', 'sets', 'profil', 'mesures', 'muscles', 'groupe', 'invitation', 'rangVu', 'suivi'].forEach(effacer); $('dlg-profil').close(); charger();
+    try { await serveur({action: 'classement_quitter', session: lire('session', null)}); }
+    catch (e) { if (e.code !== 401) { $('profil-msg').textContent = 'Tes scores n\'ont pas pu être retirés du classement. Rien n\'est effacé : réessaie dans un instant.'; return; } }
+    enMemoire = null; ['session', 'sets', 'profil', 'mesures', 'muscles', 'classement', 'rangVu', 'suivi'].forEach(effacer); $('dlg-profil').close(); charger();
     dire('Données effacées. Pour couper aussi l\'accès : Hevy, réglages, « Apps and AI plugins ».');
   };
   document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });
@@ -176,12 +174,11 @@
   ];
   const NOMS = Object.fromEntries(CARTES);
   function classement() {
-    // Démo : adversaires inventés. Connecté : seulement les vrais membres du groupe.
+    // Démo : adversaires inventés. Connecté : tous ceux qui ont connecté leur Hevy.
     const total = (j) => ({...j, rang: window.MX_AVATARS[j.rang] ? j.rang : 0, total: TOTAL.some((k) => j[k] == null) ? null : j.squat + j.couche + j.terre});
-    const g = connecte() ? lire('groupe', null) : null, autres = !connecte() ? window.RIVAUX : g ? g.membres.filter((j) => !j.moi) : [];
+    const autres = connecte() ? lire('classement', []).filter((j) => !j.moi) : window.RIVAUX;
     const tous = [{...moi(), ...un('maxis'), moi: true}, ...autres.map(total)];
-    $('groupe-demo').hidden = connecte(); $('groupe-seul').hidden = !connecte() || Boolean(g); $('groupe-actif').hidden = !g;
-    if (g) { $('groupe-nom').textContent = g.nom; $('groupe-nb').textContent = g.membres.length + (g.membres.length > 1 ? ' membres' : ' membre'); }
+    $('classement-demo').hidden = connecte(); $('classement-seul').hidden = !connecte() || autres.length > 0;
     $('classement-cartes').replaceChildren(...CARTES.map(([cle, titre, aide]) => {
       const l = [...tous].sort((a, b) => (b[cle] ?? -1) - (a[cle] ?? -1)), max = Math.max(1, l[0][cle] || 0);
       const score = (v) => String(v).replace('.', ',') + (cle === 'pull' ? (v > 1 ? ' reps' : ' rep') : ' kg');
@@ -230,68 +227,18 @@
     $('btn-carte').scrollIntoView({block: 'start'});
   };
 
-  // ---- Groupe privé
-  const garder = (g, plus) => { const n = {...lire('groupe', {}), ...plus, nom: g.nom, membres: g.membres}; if (!ecrire('groupe', n)) throw new Error('stockage indisponible'); classement(); };
   const membre = () => { const m = moi(), x = un('maxis'); return {prenom: m.nom, avatar: m.avatar || 'classique', rang: m.rang, squat: x.squat, couche: x.couche, terre: x.terre, militaire: x.militaire, pull: x.pull}; };
   async function partager() {
-    const g = lire('groupe', null);
-    if (!g || !connecte()) return;
-    // sans séances sur l'appareil, on lit le groupe sans écraser les scores déjà partagés
+    if (!connecte()) return;
+    // sans séances sur l'appareil, on lit le classement sans écraser les scores déjà partagés
     const pret = enMemoire || lire('sets', null);
-    try { garder((await serveur({action: 'groupe_actualiser', session: lire('session', null), jeton: g.jeton, membre: pret ? membre() : null})).groupe); }
-    catch (e) { if (e.code === 404) { effacer('groupe'); classement(); $('groupe-msg').textContent = 'Tu ne fais plus partie de ce groupe.'; } }
-  }
-  const lien = () => retour() + '#rejoindre=' + lire('groupe', {}).invitation;
-  let action = null;
-  function ouvrirGroupe(titre, bouton, nomVisible, fn) {
-    $('t-groupe').textContent = titre; $('groupe-ok').textContent = bouton; $('groupe-champ').hidden = !nomVisible; $('groupe-erreur').textContent = '';
-    action = fn; if (!$('dlg-groupe').open) $('dlg-groupe').showModal();
-  }
-  $('groupe-ok').onclick = async () => {
-    $('groupe-ok').disabled = true; $('groupe-erreur').textContent = '';
-    try { await action(); $('dlg-groupe').close(); $('groupe-msg').textContent = ''; document.querySelector('[data-tab="classement"]').click(); }
-    catch (e) { $('groupe-erreur').textContent = {401: 'Ta connexion à Hevy a expiré. Reconnecte-toi.', 404: 'Ce lien d\'invitation n\'est plus valable.', 409: 'Ce groupe est complet (20 membres).'}[e.code] || e.message || 'Réessaie dans un instant.'; }
-    $('groupe-ok').disabled = false;
-  };
-  $('btn-groupe').onclick = () => ouvrirGroupe('Créer un groupe', 'Créer et partager mes scores', true, async () => {
-    const nom = $('g-nom').value.trim(); if (!nom) throw new Error('Donne un nom au groupe.');
-    const r = await serveur({action: 'groupe_creer', session: lire('session', null), nom, membre: membre()});
-    garder(r.groupe, {jeton: r.jeton, invitation: r.invitation});
-  });
-  async function inviter() {
-    const invitation = lire('invitation', null);
-    if (!invitation) return;
-    if (!connecte()) { $('btn-connect').click(); return; }
-    if ($('dlg-profil').open) return; // la suite vient à la fermeture des réglages
-    const g = lire('groupe', null); effacer('invitation');
-    if (g) { if (g.invitation !== invitation) $('groupe-msg').textContent = 'Tu es déjà dans un groupe. Quitte-le avant d\'en rejoindre un autre.'; document.querySelector('[data-tab="classement"]').click(); return; }
     try {
-      const a = (await serveur({action: 'groupe_apercu', session: lire('session', null), invitation})).groupe;
-      ouvrirGroupe('Rejoindre « ' + a.nom + ' »', 'Rejoindre et partager mes scores', false, async () => {
-        const r = await serveur({action: 'groupe_rejoindre', session: lire('session', null), invitation, membre: membre()});
-        garder(r.groupe, {jeton: r.jeton, invitation});
-      });
-    } catch (e) { dire(e.code === 404 ? 'Ce lien d\'invitation n\'est plus valable.' : 'Invitation illisible pour le moment. Rouvre le lien dans un instant.'); }
+      ecrire('classement', (await serveur({action: 'classement_partager', session: lire('session', null), membre: pret ? membre() : null})).membres);
+      $('classement-msg').textContent = ''; classement();
+    } catch (e) {
+      $('classement-msg').textContent = e.code === 409 ? 'Hevy n\'a pas reconnu ton compte. Dans Réglages, déconnecte-toi puis reconnecte Hevy pour entrer dans le classement.' : 'Le classement n\'a pas pu être mis à jour. Il le sera à ta prochaine ouverture.';
+    }
   }
-  $('btn-inviter').onclick = async () => {
-    const url = lien();
-    if (navigator.share) { try { await navigator.share({title: 'Iron Quest', text: 'Rejoins mon groupe sur Iron Quest', url}); return; } catch (e) { if (e.name === 'AbortError') return; } }
-    try { await navigator.clipboard.writeText(url); $('groupe-msg').textContent = 'Lien copié. Envoie-le seulement aux personnes de ton choix.'; }
-    catch (e) { $('groupe-msg').textContent = url; }
-  };
-  let partir = false;
-  $('btn-quitter').onclick = async () => {
-    const b = $('btn-quitter');
-    if (!partir) { partir = true; b.textContent = 'Appuie encore pour quitter'; setTimeout(() => { partir = false; b.textContent = 'Quitter le groupe'; }, 5000); return; }
-    try { await serveur({action: 'groupe_quitter', jeton: lire('groupe', {}).jeton}); effacer('groupe'); classement(); $('groupe-msg').textContent = 'Tu as quitté le groupe. Tes scores y sont effacés.'; }
-    catch (e) { $('groupe-msg').textContent = 'Impossible de quitter pour le moment. Réessaie dans un instant.'; }
-  };
-  function lireInvitation() {
-    const m = /^#rejoindre=([\w-]{32})$/.exec(location.hash);
-    if (!m) return false;
-    history.replaceState(null, '', location.pathname + location.search); ecrire('invitation', m[1]); return true;
-  }
-  window.addEventListener('hashchange', () => { if (lireInvitation()) inviter(); });
 
   // ---- Carte à partager
   function decor(g, id, W) {
@@ -348,7 +295,7 @@
 
   apprendre(lire('muscles', {}));
   charger();
-  const invite = lireInvitation();
-  revenirDeHevy().then(() => { if (invite || connecte()) inviter(); return synchro(); });
-  $('dlg-profil').addEventListener('close', () => { if (connecte() && !lire('sets', null)) synchro(); if (connecte()) inviter(); });
+  ['groupe', 'invitation'].forEach(effacer); // anciens groupes privés
+  revenirDeHevy().then(synchro);
+  $('dlg-profil').addEventListener('close', () => { if (connecte() && !lire('sets', null)) synchro(); });
 })();

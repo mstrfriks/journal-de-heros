@@ -1,6 +1,6 @@
 // Petit serveur de Iron Quest (fonction Supabase).
 // Il garde le code secret de l'app et relaie quatre demandes en lecture seule, sans enregistrer les séances.
-// Il gère aussi les groupes privés : seuls le prénom, l'avatar, le rang et les scores y sont gardés.
+// Il gère aussi le classement : seuls le prénom, l'avatar, le rang et les scores y sont gardés.
 // Les jetons Hevy repartent chiffrés vers l'appareil : illisibles sans le code secret de l'app.
 const env = (k: string) => Deno.env.get(k) ?? "";
 const ORIGINES = ["https://mstrfriks.github.io"]; // seul site autorisé à appeler ce serveur
@@ -38,21 +38,17 @@ async function jetons(champs: Record<string, string>) {
   if (r.status >= 500) throw new Refus(502, "Hevy ne répond pas");
   if (!r.ok) throw new Refus(401, "Connexion refusée par Hevy");
   const j = await r.json();
-  return { j, s: { a: j.access_token, r: j.refresh_token, x: Date.now() + (Number(j.expires_in) || 3600) * 1000 } };
+  return { j, s: { a: j.access_token, r: j.refresh_token, x: Date.now() + (Number(j.expires_in) || 3600) * 1000, ...(j.username ? { n: String(j.username) } : {}) } };
 }
 
-// ---- Groupes privés
-const code = () => b64(crypto.getRandomValues(new Uint8Array(24))).replaceAll("+", "-").replaceAll("/", "_");
-async function empreinte(v: unknown) {
-  if (typeof v !== "string" || !/^[\w-]{32}$/.test(v)) throw new Refus(400, "Code invalide");
-  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(v))), (o) => o.toString(16).padStart(2, "0")).join("");
-}
+// ---- Classement : une ligne par compte Hevy, sous forme d'empreinte
+const empreinte = async (v: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode("iron-quest/classement/" + env("HEVY_CLIENT_SECRET") + "/" + v))), (o) => o.toString(16).padStart(2, "0")).join("");
 async function base(fonction: string, args: Record<string, unknown>) {
   const cleBase = JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}").default ?? env("SUPABASE_SERVICE_ROLE_KEY");
   const h: Record<string, string> = { "Content-Type": "application/json", apikey: cleBase };
   if (!cleBase.startsWith("sb_")) h.Authorization = "Bearer " + cleBase; // ancien format de clé
   const r = await fetch(`${env("SUPABASE_URL")}/rest/v1/rpc/${fonction}`, { method: "POST", headers: h, body: JSON.stringify(args) });
-  if (!r.ok) { console.error("Base", fonction, r.status); throw new Refus(502, "Groupe indisponible"); }
+  if (!r.ok) { console.error("Base", fonction, r.status); throw new Refus(502, "Classement indisponible"); }
   return r.status === 204 ? null : await r.json();
 }
 const texte = (v: unknown, max: number) => typeof v === "string" ? Array.from(v.trim()).slice(0, max).join("") : "";
@@ -66,51 +62,60 @@ function membre(v: unknown) {
     squat: n("squat", 10), couche: n("couche", 10), terre: n("terre", 10), militaire: n("militaire", 10), pull: n("pull", 1),
   };
 }
-async function groupe(q: Record<string, unknown>) {
-  if (q.action === "groupe_quitter") { await base("groupe_quitter", { p_jeton: await empreinte(q.jeton) }); return {}; }
-  await dechiffrer(q.session); // il faut être passé par Hevy
-  if (q.action === "groupe_creer") {
-    const nom = texte(q.nom, 30), invitation = code(), jeton = code();
-    if (!nom) throw new Refus(400, "Nom manquant");
-    return { invitation, jeton, groupe: await base("groupe_creer", { p_nom: nom, p_invitation: await empreinte(invitation), p_jeton: await empreinte(jeton), p_membre: membre(q.membre) }) };
+async function classement(q: Record<string, unknown>) {
+  if (q.action === "classement_quitter") {
+    const s = await dechiffrer(q.session);
+    if (s.u) await base("classement_quitter", { p_compte: await empreinte(s.u) }); // sans compte reconnu, rien n'a été partagé
+    return {};
   }
-  if (q.action === "groupe_apercu") {
-    const g = await base("groupe_apercu", { p_invitation: await empreinte(q.invitation) });
-    if (!g) throw new Refus(404, "Groupe introuvable");
-    return { groupe: g };
+  if (q.action !== "classement_partager") throw new Refus(400, "Demande inconnue");
+  const m = q.membre == null ? null : membre(q.membre), o = await ouvrir(q.session), s = o.s;
+  let session = o.session;
+  // Une session renouvelée repart même en cas d'erreur : l'ancien jeton ne marche plus.
+  try {
+    if (!s.u) {
+      const r = await fetch("https://api.hevyapp.com/v1/user/info", { headers: { Authorization: `Bearer ${s.a}` } });
+      const id = r.ok ? (await r.json()).data?.id : null;
+      if (typeof id === "string" && id) s.u = "id:" + id;
+      else if (r.status === 429) throw new Refus(429, "Trop de demandes");
+      else if (![401, 403, 404].includes(r.status)) throw new Refus(502, "Hevy ne répond pas"); // surtout pas de doublon sur une simple panne
+      else if (s.n) s.u = "pseudo:" + s.n.toLowerCase();
+      else throw new Refus(409, "Compte Hevy non reconnu");
+      session = await chiffrer(s);
+    }
+    return { session, membres: await base("classement_partager", { p_compte: await empreinte(s.u), p_membre: m }) };
+  } catch (e) {
+    if (e instanceof Refus) return { session, erreur: e.message, code: e.code };
+    console.error("Classement", e instanceof Error ? e.name : "");
+    return { session, erreur: "Classement indisponible", code: 502 };
   }
-  if (q.action === "groupe_rejoindre") {
-    const jeton = code(), g = await base("groupe_rejoindre", { p_invitation: await empreinte(q.invitation), p_jeton: await empreinte(jeton), p_membre: membre(q.membre) });
-    if (!g) throw new Refus(404, "Groupe introuvable");
-    if (g.plein) throw new Refus(409, "Groupe complet");
-    return { jeton, groupe: g };
-  }
-  if (q.action === "groupe_actualiser") {
-    const g = await base("groupe_actualiser", { p_jeton: await empreinte(q.jeton), p_membre: q.membre == null ? null : membre(q.membre) });
-    if (!g) throw new Refus(404, "Groupe introuvable");
-    return { groupe: g };
-  }
-  throw new Refus(400, "Demande inconnue");
+}
+
+// Ouvre la session, en la renouvelant si besoin. Le compte déjà reconnu (u, n) est gardé.
+async function ouvrir(t: unknown) {
+  const s = await dechiffrer(t);
+  if (s.x - Date.now() >= 60_000) return { s, session: undefined as string | undefined };
+  const neuf = { ...s, ...(await jetons({ grant_type: "refresh_token", refresh_token: s.r })).s };
+  return { s: neuf, session: await chiffrer(neuf) as string | undefined };
 }
 
 async function traiter(q: Record<string, unknown>) {
   await cle(); // s'arrête ici tant que les secrets manquent
-  if (String(q.action).startsWith("groupe_")) return await groupe(q);
+  if (String(q.action).startsWith("classement_")) return await classement(q);
   if (q.action === "connexion") {
     if (typeof q.code !== "string" || !q.code || q.code.length > 2000) throw new Refus(400, "Code manquant");
     const { j, s } = await jetons({ grant_type: "authorization_code", code: q.code });
-    return { session: await chiffrer(s), pseudo: j.username ?? "" };
+    const pseudo = String(j.username ?? "");
+    // prénom connu, sinon le pseudo : une panne ici ne doit pas empêcher la connexion
+    const prenom = pseudo ? await base("prenom_connu", { p_pseudo: pseudo.toLowerCase() }).catch(() => null) : null;
+    return { session: await chiffrer(s), pseudo: prenom || pseudo };
   }
   const chemin = Object.hasOwn(LECTURES, String(q.action)) ? LECTURES[String(q.action)] : null;
   const page = Number(q.page);
   if (!chemin || !Number.isInteger(page) || page < 1 || page > 1000) throw new Refus(400, "Demande inconnue");
   const suivi = chemin === "workouts/events";
   if (suivi && !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(String(q.depuis))) throw new Refus(400, "Date invalide");
-  let s = await dechiffrer(q.session), session: string | undefined;
-  if (s.x - Date.now() < 60_000) {
-    s = (await jetons({ grant_type: "refresh_token", refresh_token: s.r })).s;
-    session = await chiffrer(s);
-  }
+  const { s, session } = await ouvrir(q.session);
   const taille = chemin === "exercise_templates" ? 100 : 10, filtre = suivi ? "&since=" + encodeURIComponent(String(q.depuis)) : "";
   const r = await fetch(`https://api.hevyapp.com/v1/${chemin}?page=${page}&pageSize=${taille}${filtre}`, { headers: { Authorization: `Bearer ${s.a}` } });
   // Un refus sur les changements ne déconnecte pas : l'app relit alors tout, et cette lecture-là tranche.
