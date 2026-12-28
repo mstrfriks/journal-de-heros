@@ -323,8 +323,8 @@ dash.calc('quests', {
 dash.calc('trophees', {
   title: 'Trophées',
   description: 'Chaque trophée avec sa date, ou ta progression. Semaines d\'affilée avec un joker par mois.',
-  inputs: ['sessions', 'records', 'weeks', 'sets'],
-  fn: (sessions, records, weeks, sets) => {
+  inputs: ['sessions', 'records', 'weeks', 'sets', 'quetes'],
+  fn: (sessions, records, weeks, sets, quetes) => {
     const day = d3.timeFormat('%Y-%m-%d'), out = [];
     const nth = (list, n, nom) => out.push({trophee: n + ' ' + nom, insigne: String(n), date: list.length >= n ? list[n - 1].date : null, fait: Math.min(n, list.length), cible: n, unite: ''});
     for (const n of [10, 25, 50, 100]) nth(sessions, n, 'séances');
@@ -343,6 +343,8 @@ dash.calc('trophees', {
       const ok = l.filter((s) => Number(s.poids_kg) >= kg).map((s) => s.debut).sort()[0];
       out.push({trophee: kg + ' kg ' + nom, insigne: String(kg), date: ok ? day(new Date(ok)) : null, fait: Math.min(kg, d3.max(l, (s) => Number(s.poids_kg)) || 0), cible: kg, unite: ' kg'});
     }
+    const boss = {'Squat': 'Boss du Skoit', 'Soulevé de terre': 'Boss du Donjon', 'Développé couché': 'Boss des Damnés', 'Développé militaire': 'Boss du Temple', 'Tractions': 'Boss de la Tour'};
+    for (const q of quetes) out.push({trophee: boss[q.exercice], insigne: '♛', date: q.fin, fait: Math.floor(q.place / 4), cible: 5, unite: ' portes'});
     return out;
   }
 });
@@ -372,16 +374,17 @@ dash.calc('mesures_zones', {
 });
 
 // Niveaux Strength Level à une date donnée : meilleures séries des 12 mois qui la précèdent.
+// Charges des cinq niveaux pour un poids de corps donné (poids compris pour les tractions).
+function paliersPour(x, bw) {
+  const t = x.table, pos = Math.max(0, Math.min(t.length - 1, (bw - 60) / 5)), lo = Math.floor(pos), hi = Math.min(t.length - 1, lo + 1);
+  return t[lo].map((v, i) => Math.round((x.lest ? bw : 0) + v + (t[hi][i] - v) * (pos - lo)));
+}
 function niveaux(sets, bw, fin) {
     if (!bw) return [];
     const from = d3.timeDay.offset(d3.timeDay.floor(fin), -365);
     const names = window.MX_AVATARS.map((a) => a.titre);
     return window.MX_STANDARDS.map((x) => {
-      const t = x.table;
-      const pos = Math.max(0, Math.min(t.length - 1, (bw - 60) / 5));
-      const lo = Math.floor(pos), hi = Math.min(t.length - 1, lo + 1), f = pos - lo;
-      const corps = x.lest ? bw : 0;
-      const paliers = t[lo].map((v, i) => Math.round(corps + v + (t[hi][i] - v) * f));
+      const corps = x.lest ? bw : 0, paliers = paliersPour(x, bw);
       const vals = sets.filter((s) => (x.lest ? estTraction(s) : s.exercice_id === x.id && Number(s.poids_kg) > 0 && Number(s.reps) <= 12) && s.type !== 'warmup' && Number(s.reps) >= 1 && new Date(s.debut) >= from && new Date(s.debut) < fin)
         .map((s) => { const kg = Number(s.poids_kg) || 0, reps = Number(s.reps); return {kg, reps, e: (corps + kg) * (reps === 1 ? 1 : 1 + reps / 30)}; });
       const top = vals.length ? d3.greatest(vals, (v) => v.e) : null;
@@ -409,6 +412,38 @@ dash.calc('levels_avant', {
     const fin = d3.timeMonth.offset(d3.timeDay.floor(new Date()), -3), jour = d3.timeFormat('%Y-%m-%d')(fin);
     const m = mesures.filter((x) => Number(x.poids) > 0 && x.date <= jour).sort((a, b) => d3.ascending(a.date, b.date)).pop();
     return niveaux(sets, m ? Number(m.poids) : corps_last.length ? Number(corps_last[0].poids_kg) : 0, fin);
+  }
+});
+
+dash.calc('quetes', {
+  title: 'Quêtes par mouvement',
+  description: 'Place de 0 à 20 : une porte par niveau Strength Level (4, 8, 12, 16, 20) et trois salles avant chacune. Chaque série compte avec le poids du corps de son époque : ce qui est franchi le reste.',
+  inputs: ['sets', 'mesures', 'corps_last', 'levels', 'maxis'],
+  fn: (sets, mesures, corps_last, levels, maxis) => {
+    if (!corps_last.length) return [];
+    const bw = Number(corps_last[0].poids_kg), jour = d3.timeFormat('%Y-%m-%d'), pesees = mesures.filter((m) => Number(m.poids) > 0).sort((a, b) => d3.ascending(a.date, b.date));
+    const poids = (d) => { const i = d3.bisector((m) => m.date).right(pesees, d); return pesees.length ? Number(pesees[Math.max(0, i - 1)].poids) : bw; };
+    return window.MX_STANDARDS.map((x) => {
+      const memo = new Map();
+      // 20 seuils ; avant la première porte, les salles ont le même écart qu'entre les deux premières
+      const seuils = (b) => {
+        if (!memo.has(b)) { const p = paliersPour(x, b), base = [Math.max(p[0] / 2, 2 * p[0] - p[1]), ...p]; memo.set(b, d3.range(1, 21).map((c) => { const k = Math.ceil(c / 4) - 1, f = (c - 4 * k) / 4; return Math.round((base[k] + (base[k + 1] - base[k]) * f) * 2) / 2; })); }
+        return memo.get(b);
+      };
+      const l = levels.find((v) => v.exercice === x.nom), max = l ? l.actuel_kg : null, ici = seuils(bw);
+      let place = max == null ? 0 : d3.bisectRight(ici, max), fin = null;
+      const series = sets.filter((s) => (x.lest ? estTraction(s) : s.exercice_id === x.id && Number(s.poids_kg) > 0 && Number(s.reps) <= 12) && s.type !== 'warmup' && Number(s.reps) >= 1);
+      for (const s of series) {
+        const d = jour(new Date(s.debut)), b = poids(d), r = Number(s.reps), e = ((x.lest ? b : 0) + (Number(s.poids_kg) || 0)) * (r === 1 ? 1 : 1 + r / 30), c = d3.bisectRight(seuils(b), Math.round(e * 2) / 2);
+        if (c > place) place = c;
+        if (c === 20 && (!fin || d < fin)) fin = d;
+      }
+      // aux tractions, la charge totale se lit en reps au poids du corps
+      const lire = (kg) => { if (!x.lest) return kg; if (kg <= bw) return 1; return Math.max(2, Math.ceil((kg / bw - 1) * 30 - 1e-9)); };
+      const cible = place < 20 ? ici[place] : null;
+      return {exercice: x.nom, place, unite: x.lest ? 'reps' : 'kg', actuel: x.lest ? (maxis[0] ? maxis[0].pull : null) : max, cible: cible == null ? null : lire(cible), portes: [3, 7, 11, 15, 19].map((i) => lire(ici[i])),
+        exemple: cible == null || x.lest ? null : Math.ceil(cible / (1 + 5 / 30) / 2.5) * 2.5, fin: place === 20 ? fin || jour(new Date()) : null};
+    });
   }
 });
 

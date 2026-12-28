@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0c0e28">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icone.png">
-<link rel="stylesheet" href="css/app.css?v=10">
+<link rel="stylesheet" href="css/app.css?v=11">
 </head>
 <body>
 <div class="sm">
@@ -23,6 +23,7 @@
 
   <nav class="sm-tabs" role="tablist" aria-label="Pages">
     <button type="button" class="sm-tab" role="tab" data-tab="heros" aria-selected="true" aria-controls="heros">Héros</button>
+    <button type="button" class="sm-tab" role="tab" data-tab="quetes" aria-selected="false" aria-controls="quetes">Quêtes<span class="q-pastille" data-draw="pastille-quetes" hidden></span></button>
     <button type="button" class="sm-tab" role="tab" data-tab="corps" aria-selected="false" aria-controls="corps">Corps</button>
     <button type="button" class="sm-tab" role="tab" data-tab="classement" aria-selected="false" aria-controls="classement">Classement</button>
     <button type="button" class="sm-tab" role="tab" data-tab="stats" aria-selected="false" aria-controls="stats">Stats</button>
@@ -74,6 +75,11 @@
     <p class="sm-sub">Du lundi au dimanche.</p>
     <div data-draw="quests"></div>
   </section>
+  </div>
+
+  <div class="sm-page" id="quetes" role="tabpanel" hidden>
+  <div data-draw="quetes"></div>
+  <p class="sm-note">Tu avances quand ton 1RM estimé monte. Les portes suivent les niveaux <a href="https://strengthlevel.com/strength-standards" target="_blank" rel="noopener noreferrer">Strength Level</a> pour ton poids. Une porte franchie reste ouverte.</p>
   </div>
 
   <div class="sm-page" id="corps" role="tabpanel" hidden>
@@ -264,7 +270,7 @@
     <li><b>Lecture seule :</b> l'app ne modifie rien dans Hevy.</li>
     <li><b>Ce qu'elle lit :</b> tes séances, la liste des exercices, ton pseudo et ta photo de profil.</li>
     <li><b>Où ça va :</b> tes séances passent par notre serveur sans y être gardées, puis restent sur ton appareil.</li>
-    <li><b>Classement :</b> ton prénom, ton avatar, ton rang et tes scores seront visibles par tous ceux qui utilisent l'app. Ton poids et tes séances restent privés.</li>
+    <li><b>Classement :</b> ton prénom, ton avatar, ton rang, tes scores et ta place dans les quêtes seront visibles par tous ceux qui utilisent l'app. Ton poids et tes séances restent privés.</li>
   </ul>
   <p>Il faut avoir 16 ans ou plus. <a href="confidentialite.html">Confidentialité</a></p>
   <p class="sm-msg" id="connect-msg" role="status"></p>
@@ -302,12 +308,13 @@
   <p class="sm-note"><a href="confidentialite.html">Confidentialité</a> · App indépendante, ni créée ni soutenue par Hevy.</p>
 </dialog>
 
-<script src="js/config.js?v=10"></script>
-<script src="js/d3.min.js?v=10"></script>
-<script src="js/moteur.js?v=10"></script>
-<script src="js/calculs.js?v=10"></script>
-<script src="js/demo.js?v=10"></script>
-<script src="js/affichage.js?v=10"></script>
-<script src="js/app.js?v=10"></script>
+<script src="js/config.js?v=11"></script>
+<script src="js/d3.min.js?v=11"></script>
+<script src="js/moteur.js?v=11"></script>
+<script src="js/calculs.js?v=11"></script>
+<script src="js/demo.js?v=11"></script>
+<script src="js/affichage.js?v=11"></script>
+<script src="js/quetes.js?v=11"></script>
+<script src="js/app.js?v=11"></script>
 </body>
 </html>

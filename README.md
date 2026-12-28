@@ -22,6 +22,7 @@ Avant d'ouvrir l'app à d'autres personnes, demande la validation de Hevy depuis
 ## Fichiers
 
 - `js/calculs.js` : séances, records, XP, rangs, quêtes, trophées
+- `js/quetes.js` : une aventure par mouvement, avec les niveaux Strength Level comme portes
 - `js/affichage.js` : dessins de la page
 - `js/app.js` : connexion, réglages, carte à partager, classement
 - `js/demo.js` : données inventées

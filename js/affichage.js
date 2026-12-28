@@ -629,7 +629,7 @@ document.querySelectorAll('.sm-tab').forEach((b) => {
   });
 });
 const ancre = location.hash.slice(1);
-ouvrir(['heros', 'corps', 'classement', 'stats'].includes(ancre) ? ancre : 'heros', false);
+ouvrir(['heros', 'quetes', 'corps', 'classement', 'stats'].includes(ancre) ? ancre : 'heros', false);
 let avantImpression = null;
 window.addEventListener('beforeprint', () => { if (avantImpression) return; const p = [...document.querySelectorAll('.sm-page')].find((x) => !x.hidden); avantImpression = p ? p.id : 'heros'; document.querySelectorAll('.sm-page').forEach((x) => { x.hidden = false; }); });
 window.addEventListener('afterprint', () => { if (avantImpression) { ouvrir(avantImpression, false); avantImpression = null; } });

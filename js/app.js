@@ -20,7 +20,11 @@
       : {sets: demo.sets, profil: demo.profil, mesures: mesuresDemo});
     classement();
   }
-  window.APP = {enregistrerMesure(doc) {
+  const quetesDemo = {};
+  window.APP = {autres: () => (connecte() ? lire('classement', []).filter((j) => !j.moi) : window.RIVAUX), quetes: { // la dernière place déjà montrée, par mouvement
+    vu: (nom) => (connecte() ? lire('quetes', {}) : quetesDemo)[nom],
+    voir(nom, n) { if (connecte()) ecrire('quetes', {...lire('quetes', {}), [nom]: n}); else quetesDemo[nom] = n; }
+  }, enregistrerMesure(doc) {
     const l = (connecte() ? lire('mesures', []) : mesuresDemo).filter((m) => m.date !== doc.date).concat(doc);
     if (!connecte()) mesuresDemo = l; else if (!ecrire('mesures', l)) throw new Error('stockage indisponible');
     dash.source({mesures: l});
@@ -151,7 +155,7 @@
     if (!sur) { sur = true; $('btn-off').textContent = 'Appuie encore pour tout effacer'; setTimeout(() => { sur = false; $('btn-off').textContent = 'Déconnecter et effacer mes données'; }, 5000); return; }
     try { await serveur({action: 'classement_quitter', session: lire('session', null)}); }
     catch (e) { if (e.code !== 401) { $('profil-msg').textContent = 'Tes scores n\'ont pas pu être retirés du classement. Rien n\'est effacé : réessaie dans un instant.'; return; } }
-    enMemoire = null; ['session', 'sets', 'profil', 'mesures', 'muscles', 'classement', 'rangVu', 'suivi'].forEach(effacer); $('dlg-profil').close(); charger();
+    enMemoire = null; ['session', 'sets', 'profil', 'mesures', 'muscles', 'classement', 'rangVu', 'suivi', 'quetes'].forEach(effacer); $('dlg-profil').close(); charger();
     dire('Données effacées. Pour couper aussi l\'accès : Hevy, réglages, « Apps and AI plugins ».');
   };
   document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });
@@ -176,7 +180,7 @@
   function classement() {
     // Démo : adversaires inventés. Connecté : tous ceux qui ont connecté leur Hevy.
     const total = (j) => ({...j, rang: window.MX_AVATARS[j.rang] ? j.rang : 0, total: TOTAL.some((k) => j[k] == null) ? null : j.squat + j.couche + j.terre});
-    const autres = connecte() ? lire('classement', []).filter((j) => !j.moi) : window.RIVAUX;
+    const autres = window.APP.autres();
     const tous = [{...moi(), ...un('maxis'), moi: true}, ...autres.map(total)];
     $('classement-demo').hidden = connecte(); $('classement-seul').hidden = !connecte() || autres.length > 0;
     $('classement-cartes').replaceChildren(...CARTES.map(([cle, titre, aide]) => {
@@ -227,14 +231,14 @@
     $('btn-carte').scrollIntoView({block: 'start'});
   };
 
-  const membre = () => { const m = moi(), x = un('maxis'); return {prenom: m.nom, avatar: m.avatar || 'classique', rang: m.rang, squat: x.squat, couche: x.couche, terre: x.terre, militaire: x.militaire, pull: x.pull}; };
+  const membre = () => { const m = moi(), x = un('maxis'); return {prenom: m.nom, avatar: m.avatar || 'classique', rang: m.rang, squat: x.squat, couche: x.couche, terre: x.terre, militaire: x.militaire, pull: x.pull, places: window.MX_PLACES()}; };
   async function partager() {
     if (!connecte()) return;
     // sans séances sur l'appareil, on lit le classement sans écraser les scores déjà partagés
     const pret = enMemoire || lire('sets', null);
     try {
       ecrire('classement', (await serveur({action: 'classement_partager', session: lire('session', null), membre: pret ? membre() : null})).membres);
-      $('classement-msg').textContent = ''; classement();
+      $('classement-msg').textContent = ''; classement(); dash.draw('quetes');
     } catch (e) {
       $('classement-msg').textContent = e.code === 409 ? 'Hevy n\'a pas reconnu ton compte. Dans Réglages, déconnecte-toi puis reconnecte Hevy pour entrer dans le classement.' : 'Le classement n\'a pas pu être mis à jour. Il le sera à ta prochaine ouverture.';
     }

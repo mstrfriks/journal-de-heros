@@ -28,4 +28,4 @@ window.DEMO = () => {
     ]
   };
 };
-window.RIVAUX = [{nom: 'Tom', rang: 1, squat: 90, couche: 65, terre: 105, militaire: 42, pull: 4}, {nom: 'Hugo', avatar: 'viking', rang: 3, squat: 140, couche: 105, terre: 165, militaire: 65, pull: 14}];
+window.RIVAUX = [{nom: 'Tom', rang: 1, squat: 90, couche: 65, terre: 105, militaire: 42, pull: 4, places: [6, 8, 5, 7, 5]}, {nom: 'Hugo', avatar: 'viking', rang: 3, squat: 140, couche: 105, terre: 165, militaire: 65, pull: 14, places: [13, 14, 12, 13, 12]}];

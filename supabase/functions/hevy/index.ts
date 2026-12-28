@@ -1,6 +1,6 @@
 // Petit serveur de Iron Quest (fonction Supabase).
 // Il garde le code secret de l'app et relaie quatre demandes en lecture seule, sans enregistrer les séances.
-// Il gère aussi le classement : seuls le prénom, l'avatar, le rang et les scores y sont gardés.
+// Il gère aussi le classement : seuls le prénom, l'avatar, le rang, les scores et la place dans les quêtes y sont gardés.
 // Les jetons Hevy repartent chiffrés vers l'appareil : illisibles sans le code secret de l'app.
 const env = (k: string) => Deno.env.get(k) ?? "";
 const ORIGINES = ["https://mstrfriks.github.io"]; // seul site autorisé à appeler ce serveur
@@ -60,6 +60,7 @@ function membre(v: unknown) {
   return {
     prenom, avatar: /^[a-z]{1,20}$/.test(String(m.avatar)) ? m.avatar : "classique", rang: Number.isInteger(rang) && rang >= 0 && rang <= 5 ? rang : 0,
     squat: n("squat", 10), couche: n("couche", 10), terre: n("terre", 10), militaire: n("militaire", 10), pull: n("pull", 1),
+    places: Array.isArray(m.places) && m.places.length === 5 && m.places.every((x) => Number.isInteger(x) && x >= 0 && x <= 20) ? m.places : null,
   };
 }
 async function classement(q: Record<string, unknown>) {
