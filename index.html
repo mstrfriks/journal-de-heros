@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0c0e28">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icone.png">
-<link rel="stylesheet" href="css/app.css?v=14">
+<link rel="stylesheet" href="css/app.css?v=15">
 </head>
 <body>
 <div class="sm">
@@ -270,7 +270,8 @@
     <li><b>Lecture seule :</b> l'app ne modifie rien dans Hevy.</li>
     <li><b>Ce qu'elle lit :</b> tes séances, la liste des exercices, ton pseudo et ta photo de profil.</li>
     <li><b>Où ça va :</b> tes séances passent par notre serveur sans y être gardées, puis restent sur ton appareil.</li>
-    <li><b>Classement :</b> ton prénom, ton avatar, ton rang, tes scores et ta place dans les quêtes seront visibles par tous ceux qui utilisent l'app. Ton poids et tes séances restent privés.</li>
+    <li><b>Sauvegarde :</b> ton prénom, ton poids et tes mensurations sont gardés chiffrés sur notre serveur, pour les retrouver sur tous tes appareils.</li>
+    <li><b>Classement :</b> ton prénom, ton avatar, ton rang, tes scores et ta place dans les quêtes seront visibles par tous ceux qui utilisent l'app. Ton poids et tes séances n'y apparaissent pas.</li>
   </ul>
   <p>Il faut avoir 16 ans ou plus. <a href="confidentialite.html">Confidentialité</a></p>
   <p class="sm-msg" id="connect-msg" role="status"></p>
@@ -295,7 +296,7 @@
 
 <dialog id="dlg-profil" aria-labelledby="t-profil">
   <h2 id="t-profil">Réglages</h2>
-  <p>Ton poids sert à situer ta force par rapport aux hommes de ton gabarit. Il reste sur cet appareil.</p>
+  <p>Ton poids sert à situer ta force par rapport aux hommes de ton gabarit. Tes réglages te suivent sur tous tes appareils.</p>
   <label class="sm-field" for="p-prenom">Prénom<input id="p-prenom" type="text" maxlength="14" autocomplete="given-name"></label>
   <label class="sm-field" for="p-poids" style="margin-top:12px">Poids (kg)<input id="p-poids" type="text" inputmode="decimal" autocomplete="off"></label>
   <fieldset class="jh-styles"><legend>Avatar</legend><div id="p-avatars"></div></fieldset>
@@ -303,18 +304,19 @@
   <p class="sm-msg" id="profil-msg" role="alert"></p>
   <button type="button" class="sm-btn" id="save-profil">Enregistrer</button>
   <button type="button" class="jh-ghost" id="btn-sync">Actualiser mes séances</button>
-  <button type="button" class="jh-ghost" id="btn-off">Déconnecter et effacer mes données</button>
+  <button type="button" class="jh-ghost" id="btn-off">Déconnecter cet appareil</button>
+  <button type="button" class="jh-ghost" id="btn-effacer">Effacer toutes mes données</button>
   <button type="button" class="jh-ghost" data-close>Fermer</button>
   <p class="sm-note"><a href="confidentialite.html">Confidentialité</a> · App indépendante, ni créée ni soutenue par Hevy.</p>
 </dialog>
 
-<script src="js/config.js?v=14"></script>
-<script src="js/d3.min.js?v=14"></script>
-<script src="js/moteur.js?v=14"></script>
-<script src="js/calculs.js?v=14"></script>
-<script src="js/demo.js?v=14"></script>
-<script src="js/affichage.js?v=14"></script>
-<script src="js/quetes.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/config.js?v=15"></script>
+<script src="js/d3.min.js?v=15"></script>
+<script src="js/moteur.js?v=15"></script>
+<script src="js/calculs.js?v=15"></script>
+<script src="js/demo.js?v=15"></script>
+<script src="js/affichage.js?v=15"></script>
+<script src="js/quetes.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 </body>
 </html>

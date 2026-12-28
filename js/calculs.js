@@ -343,7 +343,7 @@ dash.calc('trophees', {
       const ok = l.filter((s) => Number(s.poids_kg) >= kg).map((s) => s.debut).sort()[0];
       out.push({trophee: kg + ' kg ' + nom, insigne: String(kg), date: ok ? day(new Date(ok)) : null, fait: Math.min(kg, d3.max(l, (s) => Number(s.poids_kg)) || 0), cible: kg, unite: ' kg'});
     }
-    const boss = {'Squat': 'Boss du Skoit', 'Soulevé de terre': 'Boss du Désert', 'Développé couché': 'Boss des Damnés', 'Développé militaire': 'Boss du Temple', 'Tractions': 'Boss de la Tour'};
+    const boss = {'Squat': 'Boss du Skoit', 'Soulevé de terre': 'Boss Ramsès', 'Développé couché': 'Boss des Damnés', 'Développé militaire': 'Boss du Temple', 'Tractions': 'Boss de la Tour'};
     for (const q of quetes) out.push({trophee: boss[q.exercice], insigne: '♛', date: q.fin, fait: Math.floor(q.place / 4), cible: 5, unite: ' portes'});
     return out;
   }

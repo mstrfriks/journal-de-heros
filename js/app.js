@@ -12,9 +12,11 @@
   // ---- Données
   const demo = window.DEMO();
   let mesuresDemo = demo.mesures, enMemoire = null; // enMemoire : séances trop lourdes pour le stockage du téléphone
+  let inconnu = false; // connexion trop ancienne : le serveur ne sait pas à quel compte elle appartient
   function charger() {
     const ok = connecte();
-    $('demo-tag').hidden = ok; $('btn-connect').hidden = ok; $('btn-sync').hidden = !ok; $('btn-off').hidden = !ok;
+    $('demo-tag').hidden = ok; $('btn-connect').hidden = ok && !inconnu; $('btn-connect').textContent = ok ? 'Reconnecter mon Hevy' : 'Connecter mon Hevy';
+    ['btn-sync', 'btn-off', 'btn-effacer'].forEach((id) => { $(id).hidden = !ok; });
     dash.source(ok
       ? {sets: enMemoire || lire('sets', []), profil: lire('profil', null) ? [lire('profil', null)] : [], mesures: lire('mesures', [])}
       : {sets: demo.sets, profil: demo.profil, mesures: mesuresDemo});
@@ -23,24 +25,66 @@
   const quetesDemo = {};
   window.APP = {autres: () => (connecte() ? lire('classement', []).filter((j) => !j.moi) : window.RIVAUX), quetes: { // la dernière place déjà montrée, par mouvement
     vu: (nom) => (connecte() ? lire('quetes', {}) : quetesDemo)[nom],
-    voir(nom, n) { if (connecte()) ecrire('quetes', {...lire('quetes', {}), [nom]: n}); else quetesDemo[nom] = n; }
+    voir(nom, n) {
+      if (!connecte()) { quetesDemo[nom] = n; return; }
+      const l = lire('quetes', {}); if (l[nom] === n) return;
+      ecrire('quetes', {...l, [nom]: n}); vuA(); bientot();
+    }
   }, enregistrerMesure(doc) {
-    const l = (connecte() ? lire('mesures', []) : mesuresDemo).filter((m) => m.date !== doc.date).concat(doc);
+    const l = (connecte() ? lire('mesures', []) : mesuresDemo).filter((m) => m.date !== doc.date).concat({...doc, le: Date.now()});
     if (!connecte()) mesuresDemo = l; else if (!ecrire('mesures', l)) throw new Error('stockage indisponible');
-    dash.source({mesures: l});
+    dash.source({mesures: l}); bientot();
   }};
 
   // ---- Hevy
   const GROUPES = {chest: 'Pectoraux', shoulders: 'Épaules', lats: 'Dos', upper_back: 'Dos', lower_back: 'Dos', traps: 'Dos', biceps: 'Bras', triceps: 'Bras', forearms: 'Bras', abdominals: 'Abdos', quadriceps: 'Quadriceps', abductors: 'Quadriceps', adductors: 'Quadriceps', hamstrings: 'Ischios & fessiers', glutes: 'Ischios & fessiers', calves: 'Mollets'};
   const apprendre = (g) => { for (const id in g) if (!window.MX_MUSCLE_OF[id]) window.MX_MUSCLE_OF[id] = g[id]; };
   const dire = (t) => { $('sync-msg').textContent = t; };
-  async function serveur(corps) {
+  // Une demande à la fois : deux renouvellements en même temps couperaient la connexion.
+  let file = Promise.resolve();
+  const serveur = (corps) => { const r = file.then(() => demander(corps)); file = r.catch(() => {}); return r; };
+  async function demander(corps) {
+    if ('session' in corps) corps = {...corps, session: lire('session', null)}; // elle a pu changer pendant l'attente
     const r = await fetch(conf.serveur, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corps)});
     const j = await r.json().catch(() => ({}));
     if (j.session) ecrire('session', j.session); // le jeton Hevy ne sert qu'une fois : on garde tout de suite le nouveau
     if (!r.ok) { const e = new Error(j.erreur || 'Erreur ' + r.status); e.code = r.status; throw e; }
     return j;
   }
+  // ---- Sauvegarde : profil, mensurations et avancée déjà vue, communs à tous mes appareils
+  let attente = 0, dernier = 0;
+  const vuA = () => ecrire('vusLe', Date.now());
+  const plusRecent = (a, b) => ((a || {}).le || 0) > ((b || {}).le || 0);
+  const bientot = () => { clearTimeout(attente); attente = connecte() ? setTimeout(sauver, 800) : 0; };
+  const local = () => ({profil: lire('profil', null), mesures: lire('mesures', []), vus: {quetes: lire('quetes', {}), rang: lire('rangVu', null), le: lire('vusLe', 0)}});
+  function recevoir({compte, donnees: d}) {
+    const autre = lire('compte', compte) !== compte, moi = autre ? {profil: null, mesures: [], vus: {}} : local(), avant = JSON.stringify([lire('profil', null), lire('mesures', []), lire('quetes', {})]);
+    // ce qui a été modifié ici pendant l'envoi reste devant
+    const m = new Map(d.mesures.map((x) => [x.date, x]));
+    for (const x of moi.mesures) if (!m.has(x.date) || plusRecent(x, m.get(x.date))) m.set(x.date, x);
+    const profil = plusRecent(moi.profil, d.profil) || !d.profil ? moi.profil : d.profil, vus = plusRecent(moi.vus, d.vus) ? moi.vus : d.vus;
+    ecrire('compte', compte); ecrire('mesures', [...m.values()].sort((a, b) => d3.ascending(a.date, b.date)));
+    if (profil) ecrire('profil', profil); else effacer('profil');
+    ecrire('quetes', vus.quetes); ecrire('rangVu', vus.rang); ecrire('vusLe', vus.le);
+    if (JSON.stringify([lire('profil', null), lire('mesures', []), lire('quetes', {})]) !== avant) charger();
+  }
+  async function sauver() { // 200 si tout est à l'abri, sinon le code de l'erreur
+    clearTimeout(attente); attente = 0;
+    if (!connecte()) return 401;
+    try {
+      const j = await serveur({action: 'sauvegarde', session: null, compte: lire('compte', null), donnees: local()});
+      if (!connecte()) return 401;
+      dernier = Date.now(); if (inconnu) { inconnu = false; charger(); }
+      recevoir(j); return 200;
+    } catch (e) {
+      if (e.code === 409 && !inconnu) { inconnu = true; charger(); }
+      return e.code || 502;
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden ? attente : connecte() && Date.now() - dernier > 60000) sauver();
+  });
+
   async function pages(action, champ, taille, plus) {
     let tout = [], total = 1;
     for (let p = 1; p <= total && p <= 300; p++) {
@@ -69,7 +113,7 @@
   let enCours = false;
   async function synchro(tout) {
     if (enCours || !connecte()) return;
-    enCours = true; dire('Lecture de tes séances…');
+    enCours = true; dire('Lecture de tes séances…'); await sauver();
     try {
       const muscles = lire('muscles', {}), debut = Date.now();
       const r = (tout !== true && await changements()) || {rows: (await pages('seances', 'workouts', 'Séances')).flatMap(lignes), complet: debut};
@@ -82,9 +126,9 @@
       if (enMemoire) effacer('suivi'); else ecrire('suivi', {depuis: new Date(debut - 864e5).toISOString(), complet: r.complet});
       feter();
       const n = new Set(r.rows.map((s) => s.seance_id)).size;
-      dire(n + (n > 1 ? ' séances à jour' : ' séance à jour'));
+      dire(n + (n > 1 ? ' séances à jour' : ' séance à jour') + (inconnu ? '. Reconnecte Hevy une fois ici pour retrouver ton profil sur tous tes appareils.' : ''));
     } catch (e) {
-      if (e.code === 401) { enMemoire = null; ['session', 'sets', 'suivi'].forEach(effacer); charger(); dire('Connexion à Hevy terminée. Reconnecte-toi pour actualiser.'); }
+      if (e.code === 401) { enMemoire = null; inconnu = false; ['session', 'sets', 'suivi'].forEach(effacer); charger(); dire('Connexion à Hevy terminée. Reconnecte-toi pour actualiser.'); }
       else if (e.code === 429) dire('Hevy limite les demandes. Réessaie dans 5 minutes.');
       else dire('Lecture impossible pour le moment. Tes dernières données restent affichées.');
     }
@@ -110,8 +154,9 @@
     try {
       const j = await serveur({action: 'connexion', code: q.get('code')});
       effacer('suivi'); // peut-être un autre compte : on relit tout
+      await sauver(); // retrouve d'abord ce qui a été saisi ailleurs
       if (!lire('profil', null)) ecrire('profil', {prenom: String(j.pseudo || '').slice(0, 14), poids: null});
-      charger(); reglages('Vérifie ton prénom et ajoute ton poids pour voir ton rang.');
+      charger(); if (!lire('profil', {}).poids) reglages('Vérifie ton prénom et ajoute ton poids pour voir ton rang.');
     } catch (e) { dire('La connexion à Hevy a échoué. Réessaie.'); }
   }
 
@@ -141,21 +186,29 @@
   $('save-profil').onclick = () => {
     const poids = Number($('p-poids').value.trim().replace(',', '.')), prenom = $('p-prenom').value.trim(), avatar = document.querySelector('#p-avatars input:checked').value, ambiance = document.querySelector('#p-ambiances input:checked').value;
     if (!prenom || !(poids >= 30 && poids <= 250)) { $('profil-msg').textContent = 'Il faut un prénom et un poids entre 30 et 250 kg.'; return; }
-    if (connecte()) ecrire('profil', {prenom, poids, avatar, ambiance}); else demo.profil = [{prenom, poids, avatar, ambiance}];
+    if (connecte()) ecrire('profil', {prenom, poids, avatar, ambiance, le: Date.now()}); else demo.profil = [{prenom, poids, avatar, ambiance}];
     // un nouveau poids devient aussi la mesure du jour, pour rester le plus récent
     const jour = d3.timeFormat('%Y-%m-%d')(new Date()), l = connecte() ? lire('mesures', []) : mesuresDemo;
     if ((un('corps_last') || {}).poids_kg !== poids) window.APP.enregistrerMesure({...(l.find((m) => m.date === jour) || {date: jour}), poids});
     $('dlg-profil').close(); charger(); partager();
     // un rang qui change avec le poids saisi n'est pas une victoire : pas d'animation
-    if (connecte() && (enMemoire || lire('sets', null)) && un('titre')) ecrire('rangVu', un('titre').rang);
+    if (connecte() && (enMemoire || lire('sets', null)) && un('titre')) { ecrire('rangVu', un('titre').rang); vuA(); }
+    bientot();
   };
   $('btn-sync').onclick = () => { $('dlg-profil').close(); synchro(true); };
-  let sur = false;
+  const vider = () => { clearTimeout(attente); enMemoire = null; inconnu = false; ['session', 'sets', 'profil', 'mesures', 'muscles', 'classement', 'rangVu', 'suivi', 'quetes', 'vusLe', 'compte'].forEach(effacer); $('dlg-profil').close(); charger(); };
   $('btn-off').onclick = async () => {
-    if (!sur) { sur = true; $('btn-off').textContent = 'Appuie encore pour tout effacer'; setTimeout(() => { sur = false; $('btn-off').textContent = 'Déconnecter et effacer mes données'; }, 5000); return; }
+    const code = await sauver();
+    if (code !== 200) { $('profil-msg').textContent = code === 409 ? 'Reconnecte d\'abord Hevy : sans ça, ton profil ne peut pas être sauvegardé.' : 'Ton profil n\'a pas pu être sauvegardé. Rien n\'est effacé : réessaie dans un instant.'; return; }
+    vider(); dire('Appareil déconnecté. Ton profil t\'attend à ta prochaine connexion.');
+  };
+  let sur = false;
+  $('btn-effacer').onclick = async () => {
+    if (!sur) { sur = true; $('btn-effacer').textContent = 'Appuie encore pour tout effacer'; setTimeout(() => { sur = false; $('btn-effacer').textContent = 'Effacer toutes mes données'; }, 5000); return; }
+    clearTimeout(attente);
     try { await serveur({action: 'classement_quitter', session: lire('session', null)}); }
-    catch (e) { if (e.code !== 401) { $('profil-msg').textContent = 'Tes scores n\'ont pas pu être retirés du classement. Rien n\'est effacé : réessaie dans un instant.'; return; } }
-    enMemoire = null; ['session', 'sets', 'profil', 'mesures', 'muscles', 'classement', 'rangVu', 'suivi', 'quetes'].forEach(effacer); $('dlg-profil').close(); charger();
+    catch (e) { if (e.code !== 401) { $('profil-msg').textContent = 'Tes données n\'ont pas pu être retirées du serveur. Rien n\'est effacé : réessaie dans un instant.'; return; } }
+    vider();
     dire('Données effacées. Pour couper aussi l\'accès : Hevy, réglages, « Apps and AI plugins ».');
   };
   document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });
@@ -221,7 +274,7 @@
     const ouvert = document.querySelector('dialog[open]');
     if (ouvert) { ouvert.addEventListener('close', () => setTimeout(feter), {once: true}); return; }
     const vu = lire('rangVu', null);
-    ecrire('rangVu', vu == null ? t.rang : Math.max(vu, t.rang));
+    if (vu == null || t.rang > vu) { ecrire('rangVu', t.rang); vuA(); bientot(); }
     if (vu != null && t.rang > vu) transformer(vu, t.rang, true);
   }
   window.APP.transformer = (rang) => transformer(rang - 1, rang, false);
@@ -235,12 +288,13 @@
   async function partager() {
     if (!connecte()) return;
     // sans séances sur l'appareil, on lit le classement sans écraser les scores déjà partagés
-    const pret = enMemoire || lire('sets', null);
+    // sans poids non plus : un appareil neuf remplacerait mon rang par zéro
+    const pret = (enMemoire || lire('sets', null)) && (dernier || (lire('profil', null) || {}).poids);
     try {
       ecrire('classement', (await serveur({action: 'classement_partager', session: lire('session', null), membre: pret ? membre() : null})).membres);
       $('classement-msg').textContent = ''; classement(); dash.draw('quetes');
     } catch (e) {
-      $('classement-msg').textContent = e.code === 409 ? 'Hevy n\'a pas reconnu ton compte. Dans Réglages, déconnecte-toi puis reconnecte Hevy pour entrer dans le classement.' : 'Le classement n\'a pas pu être mis à jour. Il le sera à ta prochaine ouverture.';
+      $('classement-msg').textContent = e.code === 409 ? 'Hevy n\'a pas reconnu ton compte. Touche « Reconnecter mon Hevy » en haut de la page pour entrer dans le classement.' : 'Le classement n\'a pas pu être mis à jour. Il le sera à ta prochaine ouverture.';
     }
   }
 

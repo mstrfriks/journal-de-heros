@@ -8,7 +8,7 @@ const poly = (p, c) => '<polygon points="' + p + '" fill="' + c + '" ' + SVG_T +
 
 const AVENTURES = {
   'Squat': {nom: 'La Quête du Skoit', mouvement: 'Back squat', image: 'foret', nuit: '8 26 22', feu: '#ffb347', poussiere: '#d8ff7a'},
-  'Soulevé de terre': {nom: 'Le Désert du Soulèvement de la Terre', mouvement: 'Deadlift', image: 'desert', nuit: '38 24 20', feu: '#ffb04a', poussiere: '#ffe2a0'},
+  'Soulevé de terre': {nom: 'Ramsès la Barre', mouvement: 'Deadlift', image: 'desert', nuit: '38 24 20', feu: '#ffb04a', poussiere: '#ffe2a0'},
   'Développé couché': {nom: 'Le Banc des Damnés', mouvement: 'Bench press', image: 'cimetiere', nuit: '20 14 42', feu: '#a566ff', poussiere: '#c9a9ff'},
   'Développé militaire': {nom: 'Le Temple d\'Atlas', mouvement: 'Shoulder press', image: 'temple', nuit: '16 34 70', feu: '#ffb84d', poussiere: '#fff0b8'},
   'Tractions': {nom: 'La Tour de Traction', mouvement: 'Pull up', image: 'lave', nuit: '24 14 24', feu: '#ff8a2b', poussiere: '#ff9a3c'}
