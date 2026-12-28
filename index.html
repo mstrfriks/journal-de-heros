@@ -2,34 +2,54 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Iron Quest</title>
 <meta name="claude:search" content="Une app de suivi de musculation en français, au style de jeu de rôle et de BD. On y voit un personnage qui évolue avec la force, un niveau, des quêtes, des trophées, une silhouette avec les mensurations et un classement de force. Les séances viennent de Hevy, avec un mode démo.">
 <meta name="description" content="Ton suivi de musculation façon jeu de rôle, à partir de tes séances Hevy.">
-<meta name="theme-color" content="#0c0e28">
+<meta name="theme-color" content="#0b1311">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icone.png">
-<link rel="stylesheet" href="css/app.css?v=15">
+<link rel="stylesheet" href="css/app.css?v=16">
+<link rel="stylesheet" href="css/salle.css?v=16">
 </head>
-<body>
+<body class="b">
 <div class="sm">
-  <header class="sm-head" id="intro">
-    <div class="sm-eyebrow">Compatible avec Hevy</div>
+  <header class="m-tete">
     <h1 class="sm-title">Iron Quest</h1>
-    <p class="sm-lead" id="takeaway">Sur les 30 derniers jours : <b data-draw="k-s30-lead" class="dash-skeleton">—</b> séances. Sur les 4 dernières semaines : <b data-draw="k-sets-lead" class="dash-skeleton">—</b> séries de travail par semaine.</p>
-    <div class="jh-bar"><span class="jh-demo" id="demo-tag" hidden>Démo : données inventées</span><span class="sm-note" id="sync-msg" role="status"></span><button type="button" class="sm-link" id="btn-reglages">Réglages</button></div>
+    <button type="button" class="m-rond" id="btn-reglages" aria-label="Réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button>
+    <div class="m-etat"><span class="jh-demo" id="demo-tag" hidden>Démo : données inventées</span><span class="sm-note" id="sync-msg" role="status"></span></div>
     <button type="button" class="sm-btn" id="btn-connect">Connecter mon Hevy</button>
   </header>
 
   <nav class="sm-tabs" role="tablist" aria-label="Pages">
-    <button type="button" class="sm-tab" role="tab" data-tab="heros" aria-selected="true" aria-controls="heros">Héros</button>
-    <button type="button" class="sm-tab" role="tab" data-tab="quetes" aria-selected="false" aria-controls="quetes">Quêtes<span class="q-pastille" data-draw="pastille-quetes" hidden></span></button>
-    <button type="button" class="sm-tab" role="tab" data-tab="corps" aria-selected="false" aria-controls="corps">Corps</button>
-    <button type="button" class="sm-tab" role="tab" data-tab="classement" aria-selected="false" aria-controls="classement">Classement</button>
-    <button type="button" class="sm-tab" role="tab" data-tab="stats" aria-selected="false" aria-controls="stats">Stats</button>
+    <button type="button" class="sm-tab" role="tab" data-tab="accueil" aria-selected="false" aria-controls="accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
+    <button type="button" class="sm-tab" role="tab" data-tab="quetes" aria-selected="false" aria-controls="quetes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v14L9 18l6 2.5 6-2.5V4l-6 2.500zM9 4v14M15 6.500v14"/></svg><span>Aventure</span><span class="q-pastille" data-draw="pastille-quetes" hidden></span></button>
+    <button type="button" class="sm-tab" role="tab" data-tab="classement" aria-selected="false" aria-controls="classement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21V5h6v16M3 21V11h6v10M15 21v-7h6v7z"/></svg><span>Classement</span></button>
+    <button type="button" class="sm-tab" role="tab" data-tab="heros" aria-selected="false" aria-controls="heros"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.500"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg><span>Moi</span></button>
   </nav>
 
-  <div class="sm-page" id="heros" role="tabpanel">
+  <div class="m-sous" id="sous-moi" role="group" aria-label="Rubriques de Moi" hidden><button type="button" data-sous="heros">Héros</button><button type="button" data-sous="corps">Corps</button><button type="button" data-sous="stats">Stats</button></div>
+
+  <div class="sm-page" id="accueil" data-lieu="foret" role="tabpanel">
+  <button type="button" class="b-heros" id="mini-heros">
+    <span class="b-qui"><span class="b-nom" data-draw="prenom">—</span><span class="b-rang"><span data-draw="rank-title">—</span>, niveau <span data-draw="xp-level">—</span></span>
+      <span class="b-xp" data-draw="xp-bar"></span><span class="b-reste">Encore <span data-draw="xp-left">—</span> XP pour le suivant</span></span>
+    <span class="b-case"><span data-draw="avatar-mini"></span></span>
+  </button>
+  <section class="b-force">
+    <div class="b-penta jh-penta" data-draw="pentagone"></div>
+    <div class="b-rangs"><h2>Ton rang : <span data-draw="rank-title">—</span></h2><p data-draw="next-rank">—</p>
+      <div class="sm-evo" data-draw="evolution"></div><div data-draw="rank-detail" aria-live="polite"></div></div>
+  </section>
+  <div class="b-corps">
+  <section class="b-seance" data-draw="prochaine"></section>
+  <div class="b-cote">
+  <section class="b-semaine"><h2>Quêtes de la semaine</h2><p data-draw="serie-mini"></p><div data-draw="quests"></div></section>
+  <section class="b-derniere"><h2>Dernière séance</h2><p data-draw="bilan-ligne">—</p><div data-draw="bilan-court"></div></section>
+  </div></div>
+  </div>
+
+  <div class="sm-page" id="heros" role="tabpanel" hidden>
   <section class="sm-card sm-char" id="card-hero">
     <div class="jh-gauche">
     <div class="sm-char-top">
@@ -40,7 +60,6 @@
       </div>
       <div class="sm-char-tot"><b data-draw="xp-total">—</b> XP</div>
     </div>
-    <div class="jh-penta" data-draw="pentagone"></div>
     </div>
     <div class="sm-xp-cap"><span>Assiduité</span><button type="button" class="sm-link js-xp" aria-expanded="false" aria-controls="xp-detail">Comment c'est calculé ?</button></div>
     <div class="sm-xp" data-draw="xp-bar"></div>
@@ -50,30 +69,11 @@
     <button type="button" class="sm-btn jh-share" id="btn-carte">Partager ma carte</button>
     <div class="sm-panel" id="carte" hidden></div>
     <div class="sm-stats" data-draw="stats"></div>
-    <h3 class="sm-h3">Rang de force</h3>
-    <p class="sm-sub" data-draw="next-rank">—</p>
-    <div class="sm-evo" data-draw="evolution"></div>
-    <p class="sm-note">Touche un avatar pour voir ce qu'il demande.</p>
-    <div data-draw="rank-detail" aria-live="polite"></div>
   </section>
-  <section class="sm-card sm-win" id="card-bilan">
-    <div class="sm-eyebrow">Dernière séance · <span data-draw="bilan-date">—</span></div>
-    <div class="sm-win-name" data-draw="bilan-title">—</div>
-    <p class="sm-win-why" data-draw="bilan-sum">—</p>
-    <div data-draw="bilan-list"></div>
-  </section>
-  <section class="sm-card" id="card-coince">
-    <h2 class="sm-h2">Ce qui coince</h2>
-    <div data-draw="coince"></div>
-  </section>
-  <section class="sm-card sm-next" id="card-next">
-    <h2 class="sm-h2">Prochaine séance</h2>
-    <p class="sm-win-why" data-draw="next-line">—</p>
-  </section>
-  <section class="sm-card" id="card-quests">
-    <h2 class="sm-h2">Quêtes de la semaine</h2>
-    <p class="sm-sub">Du lundi au dimanche.</p>
-    <div data-draw="quests"></div>
+  <section class="sm-card" id="card-trophies">
+    <h2 class="sm-h2">Trophées <span class="sm-pill"><span data-draw="tro-n">—</span></span></h2>
+    <p class="sm-sub">En doré, ceux que tu as gagnés. En gris, les prochains.</p>
+    <div class="sm-trophies" data-draw="trophies"></div>
   </section>
   </div>
 
@@ -138,11 +138,6 @@
     <p class="sm-note">Repères : <a href="https://strengthlevel.com/strength-standards" target="_blank" rel="noopener noreferrer">Strength Level</a> (utilisateurs du site, pas la population générale).</p>
   </section>
   </div>
-  <section class="sm-card" id="card-trophies">
-    <h2 class="sm-h2">Trophées <span class="sm-pill"><span data-draw="tro-n">—</span></span></h2>
-    <p class="sm-sub">En doré, ceux que tu as gagnés. En gris, les prochains.</p>
-    <div class="sm-trophies" data-draw="trophies"></div>
-  </section>
   <section class="sm-hero" id="hero">
     <div class="sm-card sm-ring-card" id="ring-groups">
       <div class="sm-ring">
@@ -161,7 +156,7 @@
       </div>
       <div>
         <div class="sm-label">Séances sur 30 jours</div>
-        <div class="sm-note">Objectif <span data-draw="goal-s30">—</span> · <span data-draw="k-s30pct">—</span> vs 30 j d'avant</div>
+        <div class="sm-note">Objectif <span data-draw="goal-s30">—</span>, <span data-draw="k-s30pct">—</span> vs 30 j d'avant</div>
       </div>
     </div>
     <div class="sm-card" id="tile-last">
@@ -196,7 +191,7 @@
       </div>
     </div>
     <div class="sm-card" id="card-muscles">
-      <h2 class="sm-h2">Muscles · 28 jours</h2>
+      <h2 class="sm-h2">Muscles sur 28 jours</h2>
       <p class="sm-sub">Séries de travail par muscle principal, comparées aux 28 jours d'avant.</p>
       <table class="sm-table">
         <thead><tr>
@@ -216,11 +211,11 @@
           <p class="sm-sub">1RM estimé de la meilleure série de chaque séance.</p>
         </div>
         <select class="dash-select" id="lift-select" aria-label="Exercice">
-          <option>Squat</option>
-          <option>Développé couché</option>
-          <option>Soulevé de terre</option>
+          <option value="Squat">Back squat</option>
+          <option value="Développé couché">Bench press</option>
+          <option value="Soulevé de terre">Deadlift</option>
           <option>Soulevé de terre roumain</option>
-          <option>Développé militaire</option>
+          <option value="Développé militaire">Shoulder press</option>
           <option>Développé épaules haltères</option>
           <option>Rowing barre</option>
           <option>Push press</option>
@@ -243,7 +238,8 @@
     <p>Objectif : 8 séances de muscu sur 30 jours (2 par semaine).</p>
     <p>Pousser : pecs et épaules. Tirer : dos. Jambes : quadriceps, ischios, fessiers et mollets. Les exercices cardio ne sont pas comptés.</p>
     <p>Dernière séance : chaque exercice est comparé à la fois d'avant, sur sa meilleure série (1RM estimé, ou reps au poids du corps).</p>
-    <p>Ce qui coince : un exercice fait il y a moins de 45 jours, sans progrès sur ses 3 dernières séances, ou qui perd au moins 40 % de ses reps entre la première et la dernière série à charge égale.</p>
+    <p>À viser : la meilleure série de la dernière fois, avec une rep de plus. À partir de 12 reps, 2,5 kg de plus et 10 reps. Les disques sont comptés pour une barre de 20 kg.</p>
+    <p>Bloqué : un exercice fait il y a moins de 45 jours, sans progrès sur ses 3 dernières séances, ou qui perd au moins 40 % de ses reps entre la première et la dernière série à charge égale.</p>
     <p>Rangs de force : ce sont les paliers de Strength Level (Beginner, Novice, Intermediate, Advanced, Elite), traduits en français. Non classé : sous le palier Débutant. La barre pleine correspond à Élite. Sur le pentagone, chaque contour est un palier, de Débutant au centre à Élite au bord. Aux tractions, ton poids de corps compte dans la charge, avec le lest éventuel ; les tractions assistées ne comptent pas.</p>
     <p>1RM estimé : charge × (1 + reps / 30). Une série d'une seule rep compte pour sa charge. Les charges aux haltères sont celles saisies dans Hevy.</p>
     <p>Niveau et XP : ils mesurent ton assiduité, pas ta force. 100 par séance, 50 par record battu, 150 par semaine avec au moins 2 séances, depuis ta première séance Hevy. Passer du niveau n au suivant demande 100 × (n + 1) XP.</p>
@@ -307,16 +303,16 @@
   <button type="button" class="jh-ghost" id="btn-off">Déconnecter cet appareil</button>
   <button type="button" class="jh-ghost" id="btn-effacer">Effacer toutes mes données</button>
   <button type="button" class="jh-ghost" data-close>Fermer</button>
-  <p class="sm-note"><a href="confidentialite.html">Confidentialité</a> · App indépendante, ni créée ni soutenue par Hevy.</p>
+  <p class="sm-note"><a href="confidentialite.html">Confidentialité</a>. App indépendante, ni créée ni soutenue par Hevy.</p>
 </dialog>
 
-<script src="js/config.js?v=15"></script>
-<script src="js/d3.min.js?v=15"></script>
-<script src="js/moteur.js?v=15"></script>
-<script src="js/calculs.js?v=15"></script>
-<script src="js/demo.js?v=15"></script>
-<script src="js/affichage.js?v=15"></script>
-<script src="js/quetes.js?v=15"></script>
-<script src="js/app.js?v=15"></script>
+<script src="js/config.js?v=16"></script>
+<script src="js/d3.min.js?v=16"></script>
+<script src="js/moteur.js?v=16"></script>
+<script src="js/calculs.js?v=16"></script>
+<script src="js/demo.js?v=16"></script>
+<script src="js/affichage.js?v=16"></script>
+<script src="js/quetes.js?v=16"></script>
+<script src="js/app.js?v=16"></script>
 </body>
 </html>

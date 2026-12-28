@@ -59,6 +59,7 @@ document.querySelectorAll('#lift-select').forEach((sel) => {
   sel.addEventListener('change', () => { window.MX.lift = sel.value; dash.draw('chart-progress'); });
 });
 
+const COURTS = window.MX_COURT, court = (n) => COURTS[n] || n;
 function emptyRow(tb, cols, st, msg) {
   const tr = document.createElement('tr'); const td = document.createElement('td');
   td.colSpan = cols; td.className = 'sm-empty';
@@ -75,7 +76,7 @@ dash.draw('force-body', (tb) => {
   const parse = d3.timeParse('%Y-%m-%d');
   tb.replaceChildren(...d.data.map((r) => {
     const tr = document.createElement('tr');
-    const td1 = document.createElement('td'); td1.textContent = r.exercice;
+    const td1 = document.createElement('td'); td1.textContent = court(r.exercice);
     const td2 = document.createElement('td');
     const year = l.status === 'ok' && l.data && l.data.length ? l.data[l.data.length - 1].date.slice(0, 4) : null;
     const pts = year ? l.data.filter((p) => p.exercice === r.exercice && p.date.slice(0, 4) === year) : [];
@@ -270,7 +271,7 @@ dash.draw('chart-progress', (el) => {
 });
 
 const rowsOf = (id) => { const d = dash.data(id); return d.status === 'ok' && d.data ? d.data : []; };
-const perf = (kg, reps) => (kg == null ? reps + ' reps' : fmt1(kg) + ' kg × ' + reps);
+const perf = (kg, reps) => (kg == null ? reps + ' reps' : fmt1(kg) + '\u00a0kg\u00a0×\u00a0' + reps);
 const jourFr = (iso) => { const [, m, d] = iso.split('-').map(Number); return d + ' ' + moisFr[m - 1]; };
 const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const noteTractions = (g) => {
@@ -278,7 +279,7 @@ const noteTractions = (g) => {
   const serie = 'Meilleure série : ' + g.serie_reps + (g.serie_reps > 1 ? ' reps' : ' rep') + (g.serie_kg ? ' avec ' + fmt1(g.serie_kg) + ' kg de lest' : ' au poids du corps');
   if (!g.suivant) return serie + ', palier maximal';
   const reps = Math.max(1, Math.ceil((Number(g.paliers.split(';')[g.rang]) / g.poids_corps_kg - 1) * 30));
-  return serie + '. Pour « ' + g.suivant + ' » : ' + reps + (reps > 1 ? ' reps' : ' rep') + ' au poids du corps';
+  return serie + '. Pour « ' + g.suivant + '\u00a0»\u00a0: ' + reps + (reps > 1 ? ' reps' : ' rep') + ' au poids du corps';
 };
 dash.draw('levels', (el) => {
   const d = dash.data('levels');
@@ -286,56 +287,48 @@ dash.draw('levels', (el) => {
   if (!d.data.length) return placeholder(el, 'ok', 'Il manque ton poids ou des séries récentes.');
   el.replaceChildren(...d.data.map((g) => {
     const box = node('div', 'sm-goal'), top = node('div', 'sm-goal-top');
-    top.append(node('b', '', g.exercice), node('span', 'sm-goal-kg', g.niveau));
+    top.append(node('b', '', court(g.exercice)), node('span', 'sm-goal-kg', g.niveau));
     const m = node('div', 'sm-meter'), bar = node('span');
     bar.style.width = g.part_pct + '%'; bar.style.background = MXC[0]; m.appendChild(bar);
     box.append(top, m, node('div', 'sm-note', g.exercice === 'Tractions' ? noteTractions(g) : g.actuel_kg == null ? 'Pas de série de 12 reps ou moins sur 12 mois' : g.suivant ? fmt1(g.actuel_kg) + ' kg, encore ' + fmt1(g.reste_kg) + ' kg pour « ' + g.suivant + ' »' : fmt1(g.actuel_kg) + ' kg, palier maximal'));
     return box;
   }));
 });
-dash.draw('bilan-date', (el) => { const b = rowsOf('bilan')[0]; el.textContent = b ? dateFr(b.date) : '—'; });
-dash.draw('bilan-title', (el) => { const b = rowsOf('bilan')[0]; el.textContent = b ? b.seance + ' · ' + b.minutes + ' min' : '—'; });
-dash.draw('bilan-sum', (el) => {
-  const l = rowsOf('bilan');
-  if (!l.length) { el.textContent = '—'; return; }
-  const n = (k) => l.filter((x) => x.etat === k).length, up = n('hausse'), rec = l.filter((x) => x.record).length;
-  const t = [];
-  t.push(up ? up + (up > 1 ? ' exercices' : ' exercice') + ' en hausse' : 'Pas de hausse cette fois');
-  if (rec) t.push(rec + (rec > 1 ? ' records' : ' record'));
-  el.replaceChildren(document.createTextNode(t.join(', ') + '. '), node('b', 'sm-gold', '+' + l[0].xp + ' XP'));
-});
-dash.draw('bilan-list', (el) => {
-  const d = dash.data('bilan');
-  if (d.status !== 'ok' || !d.data) return placeholder(el, d.status);
-  if (!d.data.length) return placeholder(el, 'ok', 'Aucune séance.');
-  const mots = {hausse: ['▲', 'sm-up'], stable: ['=', 'sm-flat'], baisse: ['▼', 'sm-down'], nouveau: ['•', 'sm-flat']};
-  el.replaceChildren(...d.data.map((x) => {
-    const row = node('div', 'sm-line'), g = node('div', '', x.exercice), r = node('div', '', perf(x.charge_kg, x.reps) + ' ');
-    g.appendChild(node('small', '', x.avant_reps == null ? 'Première fois' : 'Avant : ' + perf(x.avant_charge_kg, x.avant_reps) + ', ' + (x.avant_date.slice(0, 4) === x.date.slice(0, 4) ? jourFr(x.avant_date) : dateFr(x.avant_date))));
-    const m = node('b', mots[x.etat][1], mots[x.etat][0]); m.setAttribute('role', 'img'); m.setAttribute('aria-label', x.etat); r.appendChild(m);
-    if (x.record) r.appendChild(node('small', 'sm-gold', 'Record'));
-    row.append(g, r); return row;
-  }));
-});
-dash.draw('coince', (el) => {
-  const d = dash.data('coince');
-  if (d.status !== 'ok' || !d.data) return placeholder(el, d.status);
-  if (!d.data.length) return placeholder(el, 'ok', 'Rien en ce moment, continue comme ça.');
-  el.replaceChildren(...d.data.map((x) => {
-    const box = node('div', 'sm-quest'), t = node('div', 'sm-quest-t');
-    t.append(node('div', '', x.exercice), node('div', 'sm-note', x.type === 'plateau'
-      ? 'Pas de progrès sur tes 3 dernières séances. Vise ' + (x.de + 1) + ' reps sur la première série' + (x.charge_kg ? ' à ' + fmt1(x.charge_kg) + ' kg' : '') + '.'
-      : 'Tu passes de ' + x.de + ' à ' + x.a + ' reps entre la première et la dernière série. Repose-toi plus, ou rends les dernières séries plus faciles.'));
-    box.appendChild(t); return box;
-  }));
-});
-dash.draw('next-line', (el) => {
-  const n = rowsOf('next_session')[0], s = rowsOf('sessions'), l = s[s.length - 1];
-  if (!n || !l) { el.textContent = 'Fais une séance dans Hevy et je te dirai quand y retourner.'; return; }
-  const jours = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], auj = d3.timeDay.floor(new Date());
-  const t = d3.timeDay.offset(d3.timeParse('%Y-%m-%d')(l.date), 2);
-  const quand = t <= auj ? 'quand tu veux, tu as récupéré.' : 'à partir de ' + (d3.timeDay.count(auj, t) === 1 ? 'demain' : jours[t.getDay()]) + ', pour laisser 48 h de repos.';
-  el.replaceChildren(node('b', '', n.routine), document.createTextNode(', ' + quand));
+dash.draw('avatar-mini', (el) => { const t = rowsOf('titre')[0]; el.replaceChildren(...(t ? [portrait(t.rang, 'Ton avatar, ' + t.titre), window.MX_DECOR(window.MX_AMBIANCE((rowsOf('profil')[0] || {}).ambiance, (rowsOf('hero')[0] || {niveau: 1}).niveau))] : [])); });
+dash.draw('serie-mini', (el) => { const r = rowsOf('streak')[0]; el.textContent = !r || !r.semaines ? 'Deux séances lancent une nouvelle série.' : r.semaines + (r.semaines > 1 ? ' semaines d\'affilée.' : ' semaine validée.') + (r.reste ? ' Encore ' + r.reste + (r.reste > 1 ? ' séances' : ' séance') + ' pour prolonger.' : ' C\'est prolongé.'); });
+dash.draw('quests', (el) => el.replaceChildren(...rowsOf('quests').map((q) => {
+  const ok = q.fait >= q.cible, b = node('div', 'b-tache' + (ok ? ' on' : '')), c = node('span', 'b-jauge');
+  for (let i = 0; i < q.cible; i++) c.append(node('i', i < q.fait ? 'on' : ''));
+  c.setAttribute('role', 'img'); c.setAttribute('aria-label', q.fait + ' sur ' + q.cible);
+  b.append(node('span', 'b-tache-nom', q.quete), node('b', '', /XP/.test(q.bonus) ? q.bonus : ''), c, node('small', '', ok ? 'Accomplie' : q.fait + ' sur ' + q.cible)); return b;
+})));
+dash.draw('bilan-ligne', (el) => { const b = rowsOf('bilan')[0]; el.textContent = b ? b.seance + ', ' + b.minutes + ' min, le ' + jourFr(b.date) + ' : +' + b.xp + ' XP.' : '—'; });
+dash.draw('bilan-court', (el) => el.replaceChildren(...rowsOf('bilan').map((x) => {
+  const b = node('div', 'b-res ' + x.etat); b.append(node('span', '', court(x.exercice)), node('b', '', perf(x.charge_kg, x.reps)), node('em', '', x.record ? 'Record' : ({hausse: 'En hausse', stable: 'Pareil', baisse: 'En baisse', nouveau: 'Nouveau'})[x.etat])); return b;
+})));
+// Une manche de barre olympique de 20 kg, avec les disques à mettre de chaque côté
+const DISQUES = [[25, '#d3222a', 74, 13], [20, '#1c5bb0', 74, 11], [15, '#f2b600', 66, 10], [10, '#17874a', 54, 9], [5, '#fbfbf9', 40, 8], [2.5, '#17181c', 31, 7], [1.25, '#8d9297', 24, 6]];
+function barre(kg) {
+  let r = (kg - 20) / 2; const l = []; for (const d of DISQUES) while (r >= d[0] - 1e-9) { l.push(d); r -= d[0]; }
+  let x = 34; const box = node('div', 'b-barre'), dit = l.length ? l.map((d) => String(d[0]).replace('.', ',')).join(' + ') : 'barre vide';
+  box.innerHTML = '<svg viewBox="0 0 150 80" role="img" aria-label="De chaque côté : ' + dit + '"><path d="M0 37h26v6H0z" fill="#8d9297"/><path d="M26 32h7v16h-7z" fill="#5c6166"/><path d="M33 35h113v10H33z" fill="#a9aeb2"/>'
+    + l.map(([, c, h, w]) => { const s = '<rect x="' + x + '" y="' + (40 - h / 2) + '" width="' + w + '" height="' + h + '" rx="2.500" fill="' + c + '" stroke="#17181c" stroke-width="1.600"/>'; x += w + .8; return s; }).join('') + '</svg>';
+  box.append(node('small', '', dit + (l.length ? ' de chaque côté' : ''))); return box;
+}
+dash.draw('prochaine', (el) => {
+  const n = rowsOf('next_session')[0], l = rowsOf('sessions').slice(-1)[0];
+  if (!n || !l) { el.replaceChildren(node('h2', '', 'Prochaine séance'), node('p', '', 'Fais une séance dans Hevy et je te dirai quoi viser à la suivante.')); return; }
+  const auj = d3.timeDay.floor(new Date()), t = d3.timeDay.offset(d3.timeParse('%Y-%m-%d')(l.date), 2), dans = d3.timeDay.count(auj, t);
+  const quand = dans <= 0 ? 'Prêt : tu as récupéré.' : (dans === 1 ? 'Dès demain' : 'Dès ' + t.toLocaleDateString('fr', {weekday: 'long'})) + ', après 48 h de repos.';
+  const bloques = rowsOf('coince'), cibles = rowsOf('cibles'), autres = bloques.filter((y) => !cibles.some((x) => x.exercice === y.exercice));
+  // l'Accueil prend le lieu de l'exercice le plus lourd
+  const lourd = [...cibles].sort((x, y) => y.vise_kg - x.vise_kg)[0]; document.getElementById('accueil').dataset.lieu = lourd ? window.MX_LIEU(lourd.exercice) : 'foret';
+  el.replaceChildren(node('h2', '', n.routine), node('p', '', 'Ta prochaine séance. ' + quand), ...cibles.map((x) => {
+    const row = node('div', 'b-exo d-' + window.MX_LIEU(x.exercice)), g = node('div', 'b-txt'), b = bloques.find((y) => y.exercice === x.exercice);
+    g.append(node('span', 'b-exo-nom', court(x.exercice)), node('b', 'b-vise', perf(x.vise_kg, x.vise_reps)), node('small', '', 'Dernière fois ' + (x.vise_kg === x.kg ? x.reps + ' reps' : perf(x.kg, x.reps)) + (b ? '. ' : '')));
+    if (b) g.lastChild.append(node('strong', '', b.type === 'plateau' ? 'Bloqué depuis 3 séances' : 'Repose-toi plus entre les séries'));
+    row.append(g); if (x.barre && x.vise_kg >= 20) row.append(barre(x.vise_kg)); return row;
+  }), ...(autres.length ? [node('p', 'b-aussi', 'Dans une autre séance, ça coince aussi au ' + autres.map((y) => court(y.exercice).toLowerCase()).join(' et au ') + '.')] : []));
 });
 dash.draw('goal-week', (el) => { el.textContent = String(window.MX_WEEK_GOAL); });
 dash.draw('streak-n', (el) => { const r = rowsOf('streak')[0]; el.textContent = r ? fmt0(r.semaines) : '—'; });
@@ -362,7 +355,7 @@ dash.draw('streak-weeks', (el) => {
   }));
 });
 
-dash.draw('level-sub', (el) => { const r = rowsOf('levels')[0]; el.textContent = r ? 'Force max estimée (1RM) sur 12 mois, comparée aux hommes de ' + fmt1(r.poids_corps_kg) + ' kg. Ton titre est le plus bas de tes rangs au squat, au couché et au soulevé de terre.' : '—'; });
+dash.draw('level-sub', (el) => { const r = rowsOf('levels')[0]; el.textContent = r ? 'Force max estimée (1RM) sur 12 mois, comparée aux hommes de ' + fmt1(r.poids_corps_kg) + ' kg. Ton titre est le plus bas de tes rangs au back squat, au bench press et au deadlift.' : '—'; });
 for (const [n, f, g] of [['xp-level', 'niveau', fmt0], ['xp-total', 'xp_total', fmt0], ['xp-in', 'xp_niveau', fmt0], ['xp-need', 'xp_requis', fmt0], ['xp-left', 'xp_reste', fmt0]]) {
   dash.draw(n, (el) => { const h = rowsOf('hero')[0]; el.textContent = h ? g(h[f]) : '—'; });
 }
@@ -389,7 +382,6 @@ dash.draw('ambiance-suite', (el) => {
   el.textContent = !h ? '—' : s ? 'Prochaine ambiance : ' + s.nom + ', au niveau ' + s.niveau + '.' : 'Toutes les ambiances sont débloquées.';
 });
 // Pentagone : chaque contour est un palier Strength Level, de Débutant (1) à Élite (5).
-const COURTS = {'Squat': 'Back squat', 'Développé couché': 'Bench press', 'Développé militaire': 'Shoulder press', 'Tractions': 'Pull up', 'Soulevé de terre': 'Deadlift'};
 dash.draw('pentagone', (el) => {
   const l = rowsOf('levels'), pts = Object.keys(COURTS).map((n) => l.find((x) => x.exercice === n));
   if (pts.includes(undefined)) return placeholder(el, 'ok', 'Ajoute ton poids dans les Réglages pour voir ton pentagone de force.');
@@ -403,20 +395,20 @@ dash.draw('pentagone', (el) => {
   el.replaceChildren();
   const svg = d3.select(el).append('svg').attr('viewBox', '0 0 360 254').attr('role', 'img')
     .attr('aria-label', 'Niveau par mouvement : ' + pts.map((x) => x.exercice + ', ' + (x.actuel_kg == null ? 'pas de série' : x.niveau)).join(' ; '));
-  for (const v of [5, 4, 3, 2, 1]) svg.append('polygon').attr('points', forme(() => v)).style('fill', v === 5 ? '#0d0f2c' : 'none').style('stroke', '#41447f').style('stroke-width', v === 5 ? 2 : 1);
-  pts.forEach((x, i) => { const [a, b] = xy(i, 5); svg.append('line').attr('x1', cx).attr('y1', cy).attr('x2', a).attr('y2', b).style('stroke', '#41447f'); });
+  for (const v of [5, 4, 3, 2, 1]) svg.append('polygon').attr('points', forme(() => v)).style('fill', v === 5 ? '#26282d' : 'none').style('stroke', '#5a5f66').style('stroke-width', v === 5 ? 2 : 1);
+  pts.forEach((x, i) => { const [a, b] = xy(i, 5); svg.append('line').attr('x1', cx).attr('y1', cy).attr('x2', a).attr('y2', b).style('stroke', '#5a5f66'); });
   svg.append('polygon').attr('points', forme(score)).style('fill', MXC[0]).style('fill-opacity', .35).style('stroke', MXC[0]).style('stroke-width', 2.5).style('stroke-linejoin', 'round');
   const passe = rowsOf('levels_avant'), avant = Object.keys(COURTS).map((n) => passe.find((x) => x.exercice === n)), compare = avant.some((x) => x && x.actuel_kg != null);
-  if (compare) svg.append('polygon').attr('points', avant.map((x, i) => xy(i, score(x)).join(',')).join(' ')).style('fill', '#b9b4d3').style('fill-opacity', .22).style('stroke', '#b9b4d3').style('stroke-width', 1.5).style('stroke-dasharray', '4 3').style('stroke-linejoin', 'round');
+  if (compare) svg.append('polygon').attr('points', avant.map((x, i) => xy(i, score(x)).join(',')).join(' ')).style('fill', '#c4c8c9').style('fill-opacity', .22).style('stroke', '#c4c8c9').style('stroke-width', 1.5).style('stroke-dasharray', '4 3').style('stroke-linejoin', 'round');
   pts.forEach((x, i) => {
     const [px, py] = xy(i, score(x)), [a, b] = xy(i, 5.6), y = i === 0 ? b - 12 : i === 2 || i === 3 ? b + 8 : b;
     svg.append('circle').attr('cx', px).attr('cy', py).attr('r', 4).style('fill', MXC[0]);
     const t = (txt, dy, size, col, w) => svg.append('text').attr('x', a).attr('y', y + dy).attr('text-anchor', i === 0 ? 'middle' : i < 3 ? 'start' : 'end').style('font-size', size + 'px').style('font-weight', w).style('fill', col).text(txt);
-    t(COURTS[x.exercice], 0, 14, '#fff7e6', 700); t(x.actuel_kg == null ? 'Pas de série' : x.niveau, 15, 12, x.actuel_kg == null ? '#b9b4d3' : MXC[0], 600);
+    t(COURTS[x.exercice], 0, 14, '#ffffff', 700); t(x.actuel_kg == null ? 'Pas de série' : x.niveau, 15, 12, x.actuel_kg == null ? '#c4c8c9' : MXC[0], 600);
   });
   if (compare) {
     const leg = node('div', 'sm-legend');
-    for (const [c, txt] of [[MXC[0], 'Aujourd\'hui'], ['#b9b4d3', 'Il y a 3 mois']]) { const s = node('span'), i = node('i'); i.style.background = c; s.append(i, document.createTextNode(txt)); leg.appendChild(s); }
+    for (const [c, txt] of [[MXC[0], 'Aujourd\'hui'], ['#c4c8c9', 'Il y a 3 mois']]) { const s = node('span'), i = node('i'); i.style.background = c; s.append(i, document.createTextNode(txt)); leg.appendChild(s); }
     el.appendChild(leg);
   }
   el.appendChild(node('div', 'sm-note', 'Ton niveau par mouvement, selon Strength Level. Le bord correspond à Élite.'));
@@ -448,13 +440,13 @@ dash.draw('rank-detail', (el) => {
   for (const x of l.filter((v) => ['Squat', 'Développé couché', 'Soulevé de terre'].includes(v.exercice))) {
     const but = Number(x.paliers.split(';')[i - 1]), ok = x.actuel_kg != null && x.actuel_kg >= but;
     const serie = Math.ceil(but / (1 + 5 / 30) / 2.5) * 2.5;
-    const row = node('div', 'sm-line'), g = node('div', '', x.exercice), d = node('div', ok ? 'ok' : '', '1RM visé : ' + but + ' kg');
+    const row = node('div', 'sm-line'), g = node('div', '', court(x.exercice)), d = node('div', ok ? 'ok' : '', '1RM visé : ' + but + ' kg');
     g.appendChild(node('small', '', 'par exemple ' + fmt1(serie) + ' kg × 5'));
     d.appendChild(node('small', '', ok ? 'Atteint : tu es à ' + fmt1(x.actuel_kg) + ' kg' : x.actuel_kg == null ? 'Pas encore de série' : 'Tu es à ' + fmt1(x.actuel_kg) + ' kg, encore ' + fmt1(but - x.actuel_kg) + ' kg'));
     row.append(g, d); box.appendChild(row);
   }
   const e = l.find((v) => v.exercice !== 'Tractions' && v.serie_kg != null && v.serie_reps > 1);
-  box.appendChild(node('p', 'muted', 'Ton max est estimé avec ta meilleure série des 12 derniers mois : charge × (1 + reps / 30).' + (e ? ' Au ' + e.exercice.toLowerCase() + ', ' + fmt1(e.serie_kg) + ' kg × ' + e.serie_reps + ' donne ' + fmt1(e.actuel_kg) + ' kg.' : '')));
+  box.appendChild(node('p', 'muted', 'Ton max est estimé avec ta meilleure série des 12 derniers mois : charge × (1 + reps / 30).' + (e ? ' Au ' + court(e.exercice).toLowerCase() + ', ' + fmt1(e.serie_kg) + ' kg × ' + e.serie_reps + ' donne ' + fmt1(e.actuel_kg) + ' kg.' : '')));
   if (i <= t.rang) { const b = node('button', 'jh-ghost', 'Voir la transformation'); b.type = 'button'; b.onclick = () => window.APP.transformer(i); box.appendChild(b); }
   el.replaceChildren(box);
 });
@@ -475,7 +467,7 @@ document.querySelectorAll('.js-xp').forEach((b) => b.addEventListener('click', (
 }));
 dash.draw('next-rank', (el) => {
   const t = rowsOf('titre')[0];
-  el.textContent = !t ? '—' : t.suivant ? 'Pour passer ' + t.suivant + ', sur ton max estimé : ' + t.manque + '.' : 'Dernier rang atteint.';
+  el.textContent = !t ? '—' : t.suivant ? 'Pour passer ' + t.suivant + ' : ' + Object.keys(COURTS).reduce((a, k) => a.replace(k.toLowerCase(), COURTS[k].toLowerCase()), t.manque) + '.' : 'Dernier rang atteint.';
 });
 dash.draw('xp-bar', (el) => {
   const h = rowsOf('hero')[0], b = node('span');
@@ -488,16 +480,6 @@ dash.draw('stats', (el) => {
     top.append(node('span', '', c.caracteristique), node('b', '', 'niv. ' + c.niveau));
     b.style.width = c.part_pct + '%'; b.style.background = MXC[i]; m.appendChild(b);
     box.append(top, m); return box;
-  }));
-});
-dash.draw('quests', (el) => {
-  const d = dash.data('quests');
-  if (d.status !== 'ok' || !d.data) return placeholder(el, d.status);
-  el.replaceChildren(...d.data.map((q) => {
-    const ok = q.fait >= q.cible, box = node('div', 'sm-quest'), t = node('div', 'sm-quest-t');
-    t.append(node('div', '', q.quete), node('div', 'sm-note', ok ? 'Accomplie' : q.fait + ' sur ' + q.cible));
-    box.append(node('div', 'sm-check' + (ok ? ' on' : ''), ok ? '✓' : ''), t, node('div', 'sm-quest-xp', q.bonus));
-    return box;
   }));
 });
 dash.draw('tro-n', (el) => { const t = rowsOf('trophees'); el.textContent = t.length ? t.filter((x) => x.date).length + ' sur ' + t.length : '—'; });
@@ -537,8 +519,8 @@ dash.draw('figure', (el) => {
   g0.append('stop').attr('offset', '0%').style('stop-color', '#8fa3c4').style('stop-opacity', .42);
   g0.append('stop').attr('offset', '100%').style('stop-color', '#5b6a8c').style('stop-opacity', .14);
   const glow = svg.select('defs').append('radialGradient').attr('id', 'sm-halo');
-  glow.append('stop').attr('offset', '0%').style('stop-color', '#7b3fc4').style('stop-opacity', .38);
-  glow.append('stop').attr('offset', '100%').style('stop-color', '#7b3fc4').style('stop-opacity', 0);
+  glow.append('stop').attr('offset', '0%').style('stop-color', '#4b4f55').style('stop-opacity', .38);
+  glow.append('stop').attr('offset', '100%').style('stop-color', '#4b4f55').style('stop-opacity', 0);
   svg.append('ellipse').attr('cx', cx).attr('cy', 190).attr('rx', W * .36).attr('ry', 210).style('fill', 'url(#sm-halo)');
   const fig = svg.append('g').attr('transform', `translate(${cx},6)`);
   const corps = 'M0 46 L' + MOITIE[0].slice(1) + ' ' + MOITIE[1].replace('M42 106 ', '') + ' Z';
@@ -549,7 +531,7 @@ dash.draw('figure', (el) => {
     LIGNES.forEach((p) => h.append('path').attr('d', p).style('fill', 'none').style('stroke', '#a9bbdd').style('stroke-width', .8).style('stroke-opacity', .5));
   }
   fig.append('path').attr('d', 'M0 70 L0 205').style('stroke', '#a9bbdd').style('stroke-width', .8).style('stroke-opacity', .5);
-  fig.append('path').attr('d', 'M0 4 C12 4 17 13 16 26 C15 38 8 48 0 48 C-8 48 -15 38 -16 26 C-17 13 -12 4 0 4 Z').style('fill', '#262a5c').style('stroke', '#c3d2ee').style('stroke-width', 1.3);
+  fig.append('path').attr('d', 'M0 4 C12 4 17 13 16 26 C15 38 8 48 0 48 C-8 48 -15 38 -16 26 C-17 13 -12 4 0 4 Z').style('fill', '#33363b').style('stroke', '#c3d2ee').style('stroke-width', 1.3);
   const pos = {cou: 34, poitrine: 104, taille: 178, hanches: 252, epaules: 62, bras: 136, cuisse: 250, mollet: 340};
   for (const z of zs) {
     const on = z.id === sel, g = z.cote === 'g', y = z.y + 6, zx = cx + (z.cx || 0), col = on ? MXC[0] : '#dfe7f7';
@@ -581,7 +563,7 @@ dash.draw('zone', (el) => {
     svg.append('path').datum(l).attr('d', d3.line().x((r) => x(p(r.date))).y((r) => y(r.cm))).style('fill', 'none').style('stroke', MXC[0]).style('stroke-width', 2.5);
     svg.selectAll('circle').data(l).join('circle').attr('cx', (r) => x(p(r.date))).attr('cy', (r) => y(r.cm)).attr('r', 4).style('fill', MXC[0]);
   }
-  if (l.length) el.appendChild(node('div', 'sm-note', l.slice(-4).reverse().map((r) => dateFr(r.date) + ' : ' + fmt1(r.cm) + ' cm').join(' · ')));
+  if (l.length) el.appendChild(node('div', 'sm-note', l.slice(-4).reverse().map((r) => dateFr(r.date) + ' : ' + fmt1(r.cm) + ' cm').join(', ')));
 });
 
 const montrer = (sel, on) => document.querySelectorAll(sel).forEach((e) => { e.hidden = !on; });
@@ -615,9 +597,12 @@ document.querySelectorAll('#mes-save').forEach((btn) => btn.addEventListener('cl
 }));
 
 // Onglets
+const MOI = ['heros', 'corps', 'stats'];
 function ouvrir(id, lien) {
+  const sous = document.getElementById('sous-moi'); sous.hidden = !MOI.includes(id); sous.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sous === id)));
+  if (lien) window.scrollTo(0, 0);
   document.querySelectorAll('.sm-page').forEach((p) => { p.hidden = p.id !== id; });
-  document.querySelectorAll('.sm-tab').forEach((b) => { const on = b.dataset.tab === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+  document.querySelectorAll('.sm-tab').forEach((b) => { const on = b.dataset.tab === (MOI.includes(id) ? 'heros' : id); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   if (lien) dash.setLink(id);
 }
 document.querySelectorAll('.sm-tab').forEach((b) => {
@@ -628,8 +613,11 @@ document.querySelectorAll('.sm-tab').forEach((b) => {
     ouvrir(n.dataset.tab, true); n.focus();
   });
 });
+document.querySelectorAll('[data-sous]').forEach((b) => b.addEventListener('click', () => ouvrir(b.dataset.sous, true)));
+document.getElementById('mini-heros').addEventListener('click', () => ouvrir('heros', true));
 const ancre = location.hash.slice(1);
-ouvrir(['heros', 'quetes', 'corps', 'classement', 'stats'].includes(ancre) ? ancre : 'heros', false);
+ouvrir(['accueil', 'heros', 'quetes', 'corps', 'classement', 'stats'].includes(ancre) ? ancre : 'accueil', false);
+if (ancre) window.addEventListener('load', () => setTimeout(() => window.scrollTo(0, 0))); // le lien choisit l'onglet, sans faire défiler
 let avantImpression = null;
 window.addEventListener('beforeprint', () => { if (avantImpression) return; const p = [...document.querySelectorAll('.sm-page')].find((x) => !x.hidden); avantImpression = p ? p.id : 'heros'; document.querySelectorAll('.sm-page').forEach((x) => { x.hidden = false; }); });
 window.addEventListener('afterprint', () => { if (avantImpression) { ouvrir(avantImpression, false); avantImpression = null; } });

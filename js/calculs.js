@@ -1,6 +1,6 @@
 // Tous les calculs : séances, records, XP, rangs de force, quêtes, trophées.
 (() => {
-window.MXC = ['#f8b133', '#ab7bf5', '#4fb6f0', '#ff7f66'];
+window.MXC = ['#f2b600', '#4f93e6', '#3fae73', '#e2474e'];
 const CHEST_IDS = ['79D0BB3A', '3601968B', '50DFDFAB', '07B38369', '756EE329', 'D53F2886', '51A0EDAA', '6FCD7755', '29472BE1', '12017185', '78683336', '651F844C', '293483AD', '6B4C797E'];
 const MUSCLE_OF = {};
 CHEST_IDS.forEach((id) => { MUSCLE_OF[id] = 'Pectoraux'; });
@@ -43,6 +43,10 @@ window.MX_MUSCLE_OF = MUSCLE_OF;
 window.MX_GROUPS = ['Pectoraux', 'Épaules', 'Dos', 'Bras', 'Abdos', 'Quadriceps', 'Ischios & fessiers', 'Mollets'];
 window.MX_LIFTS = LIFTS;
 window.MX_NAMES_FR = NAMES_FR;
+// Le lieu des quêtes qui va avec un exercice, d'après son nom français ou anglais.
+window.MX_LIEU = (nom) => [[/leg |squat|presse|fente|jambe|ischio|quadri|mollet|hip |hanche|fessier|lunge|calf/i, 'foret'], [/terre|deadlift/i, 'desert'], [/militaire|épaule|latéral|shoulder|overhead|lateral/i, 'temple'], [/traction|rowing|tirage|curl|oiseau|pull|\brow\b|chin/i, 'lave']].find(([r]) => r.test(nom))?.[1] || 'cimetiere';
+// Les noms montrés à l'écran. L'ordre est celui du pentagone.
+window.MX_COURT = {'Squat': 'Back squat', 'Développé couché': 'Bench press', 'Développé militaire': 'Shoulder press', 'Tractions': 'Pull up', 'Soulevé de terre': 'Deadlift'};
 
 window.MX_WEEK_GOAL = 2;
 window.MX_AVATARS = [
@@ -338,7 +342,7 @@ dash.calc('trophees', {
       else run = 0;
     });
     for (const n of [2, 4, 8]) out.push({trophee: n + ' semaines d\'affilée', insigne: '×' + n, date: quand[n] || null, fait: Math.min(n, max), cible: n, unite: ''});
-    for (const [id, nom, kg] of [['C6272009', 'au soulevé de terre', 100], ['79D0BB3A', 'au développé couché', 60], ['D04AC939', 'au squat', 80], ['C6272009', 'au soulevé de terre', 120], ['79D0BB3A', 'au développé couché', 70], ['D04AC939', 'au squat', 100]]) {
+    for (const [id, nom, kg] of [['C6272009', 'au deadlift', 100], ['79D0BB3A', 'au bench press', 60], ['D04AC939', 'au back squat', 80], ['C6272009', 'au deadlift', 120], ['79D0BB3A', 'au bench press', 70], ['D04AC939', 'au back squat', 100]]) {
       const l = sets.filter((s) => s.exercice_id === id && s.type !== 'warmup' && Number(s.reps) >= 1);
       const ok = l.filter((s) => Number(s.poids_kg) >= kg).map((s) => s.debut).sort()[0];
       out.push({trophee: kg + ' kg ' + nom, insigne: String(kg), date: ok ? day(new Date(ok)) : null, fait: Math.min(kg, d3.max(l, (s) => Number(s.poids_kg)) || 0), cible: kg, unite: ' kg'});
@@ -575,6 +579,21 @@ dash.calc('next_session', {
     const last = d3.rollup(sessions.filter((s) => new Date(s.debut) >= from), (v) => d3.max(v, (s) => s.debut), (s) => s.seance);
     const l = [...last].sort((a, b) => d3.ascending(a[1], b[1]));
     return l.length ? [{routine: l[0][0], derniere_date: l[0][1].slice(0, 10)}] : [];
+  }
+});
+
+dash.calc('cibles', {
+  title: 'Charges à viser',
+  description: 'Pour chaque exercice de la prochaine séance : la meilleure série de la dernière fois, avec une rep de plus. À partir de 12 reps, 2,5 kg de plus et 10 reps.',
+  inputs: ['sets', 'next_session'],
+  fn: (sets, next) => {
+    if (!next.length) return [];
+    const l = sets.filter((s) => s.seance === next[0].routine), debut = d3.max(l, (s) => s.debut);
+    const e = (s) => (Number(s.poids_kg) || 1) * (1 + Number(s.reps) / 30);
+    return [...d3.group(l.filter((s) => s.debut === debut && s.type !== 'warmup' && Number(s.reps) > 0), (s) => s.exercice_id)].map(([id, ss]) => {
+      const m = d3.greatest(ss, e), kg = Number(m.poids_kg) || null, plus = kg && m.reps >= 12;
+      return {exercice: window.MX_NAMES_FR[id] || m.exercice, barre: ['D04AC939', '79D0BB3A', 'C6272009', '7B8D84E8', '55E6546F'].includes(id) || /barbell|\bbarre\b/i.test(m.exercice), kg, reps: m.reps, vise_kg: plus ? kg + 2.5 : kg, vise_reps: plus ? 10 : m.reps + 1};
+    });
   }
 });
 

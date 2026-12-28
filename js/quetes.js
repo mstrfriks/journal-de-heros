@@ -1,6 +1,6 @@
 // Les Quêtes : une aventure par mouvement. Cinq portes (les niveaux Strength Level) et trois salles avant chacune.
 (() => {
-const N = 20, SVG_T = 'stroke="#090a20" stroke-width="2.5" stroke-linejoin="round"';
+const N = 20, SVG_T = 'stroke="#17181c" stroke-width="2.5" stroke-linejoin="round"';
 const node = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const nb = (v) => String(v).replace('.', ','), kg = (v) => nb(v) + '\u00a0kg', reps = (n) => n + (n > 1 ? '\u00a0reps' : '\u00a0rep');
 const quetes = () => dash.data('quetes').data;
@@ -33,7 +33,7 @@ function objectif(q) {
   return (q.place === N - 1 ? 'Boss final : ' : porte ? 'Porte ' + niveauDe((q.place + 1) / 4 - 1) + ' : ' : 'Prochaine salle : ') + valeur(q, q.cible) + manque;
 }
 const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const visage = (id, r, c) => '<circle r="' + (r + 3) + '" fill="' + (c || '#f8b133') + '" ' + SVG_T + '/><clipPath id="' + id + '"><circle r="' + r + '"/></clipPath><g clip-path="url(#' + id + ')"><image class="q-image" x="' + -2.1 * r + '" y="' + -1.15 * r + '" width="' + 4.4 * r + '" height="' + 4.4 * r + '"/></g>';
+const visage = (id, r, c) => '<circle r="' + (r + 3) + '" fill="' + (c || '#f2b600') + '" ' + SVG_T + '/><clipPath id="' + id + '"><circle r="' + r + '"/></clipPath><g clip-path="url(#' + id + ')"><image class="q-image" x="' + -2.1 * r + '" y="' + -1.15 * r + '" width="' + 4.4 * r + '" height="' + 4.4 * r + '"/></g>';
 
 // ---- La piste : 21 cases, une porte toutes les quatre. Le décor a été dessiné sur ce tracé (decors/decors.py).
 const piste = (i) => [40 + i * 14, 88 + 30 * Math.cos(i * Math.PI / 4)], PORTES = [4, 8, 12, 16, 20];
@@ -107,15 +107,15 @@ function regionDe(q, i) {
   const a = AVENTURES[q.exercice], app = window.APP.quetes, autres = joueurs(q), vu = Math.min(app.vu(q.exercice) ?? 0, q.place);
   const b = node('article', 'q-region'), t = node('span', 'q-texte'), dessin = node('span', 'q-dessin'), fond = node('span', 'q-fond'), decor = toile(a), vie = animations(a);
   b.style.setProperty('--nuit', a.nuit);
-  const titre = node('span', 'q-titre'); titre.append(node('h2', 'q-nom', a.nom)); if (q.place > vu) titre.append(node('span', 'q-neuf', 'Nouveau'));
-  t.append(titre, node('span', 'q-but', objectif(q)), node('span', 'q-qui', a.mouvement + (q.actuel == null ? '' : ' · Ton max : ' + valeur(q, q.actuel)) + (q.exemple ? ' · Essaie ' + kg(q.exemple) + '\u00a0×\u00a05' : '')));
+  const titre = node('span', 'q-titre'); titre.append(node('h2', 'q-nom', a.nom)); if (q.place > vu) titre.append(node('span', 'q-neuf', 'Tu as avancé'));
+  t.append(titre, node('span', 'q-but', objectif(q)), node('span', 'q-qui', a.mouvement + '.' + (q.actuel == null ? '' : ' Ton max : ' + valeur(q, q.actuel) + '.') + (q.exemple ? ' Essaie ' + kg(q.exemple) + '\u00a0×\u00a05.' : '')));
   if (autres.length) t.append(node('span', 'q-qui q-rival', rivalite(q, autres)));
   const pions = ranger(autres);
-  dessin.innerHTML = '<svg viewBox="0 0 360 200" role="img"><g class="q-couronne" transform="translate(320 28) scale(.8)">' + poly('-16,0 -18,-20 -8,-10 0,-24 8,-10 18,-20 16,0', '#ffd766') + '</g>'
-    + pions.map((p) => '<path d="M' + p.x + ' ' + p.y + 'L' + p.a + ' ' + (p.b - 12) + '" stroke="#ab7bf5" stroke-width="3" stroke-dasharray="3 4"/>').join('')
-    + PANCARTES.map(([x, y], k) => '<g class="q-poids" transform="translate(' + x + ' ' + y + ')"><g class="q-taille"><rect x="-29"y="-9.5" width="58" height="19" rx="6"/><text y="5" text-anchor="middle">' + valeur(q, q.portes[k]) + '</text></g></g>').join('')
-    + pions.map((p) => '<g data-joueur="' + p.k + '" transform="translate(' + p.a + ' ' + p.b + ')"><g class="q-taille">' + visage('q-w' + i + '-' + p.k, 11, '#ab7bf5') + '<text y="25" text-anchor="middle"></text></g></g>').join('')
-    + '<g class="q-heros"><g class="q-moi"><path d="M0 -3L-7 -13H7Z" fill="#f8b133" ' + SVG_T + '/><g transform="translate(0 -27)">' + visage('q-m' + i, 17) + '</g></g></g></svg>';
+  dessin.innerHTML = '<svg viewBox="0 0 360 200" role="img"><g class="q-couronne" transform="translate(320 28) scale(.8)">' + poly('-16,0 -18,-20 -8,-10 0,-24 8,-10 18,-20 16,0', '#f2b600') + '</g>'
+    + pions.map((p) => '<path d="M' + p.x + ' ' + p.y + 'L' + p.a + ' ' + (p.b - 12) + '" stroke="#eef0ee" stroke-width="2" stroke-dasharray="2 4"/>').join('')
+    + PANCARTES.map(([x, y], k) => '<g class="q-poids" transform="translate(' + x + ' ' + y + ')"><g class="q-taille"><rect x="-29"y="-9.5" width="58" height="19" rx="2"/><text y="5" text-anchor="middle">' + valeur(q, q.portes[k]) + '</text></g></g>').join('')
+    + pions.map((p) => '<g data-joueur="' + p.k + '" transform="translate(' + p.a + ' ' + p.b + ')"><g class="q-taille">' + visage('q-w' + i + '-' + p.k, 11, '#eef0ee') + '<text y="25" text-anchor="middle"></text></g></g>').join('')
+    + '<g class="q-heros"><g class="q-moi"><path d="M0 -3L-7 -13H7Z" fill="#f2b600" ' + SVG_T + '/><g transform="translate(0 -27)">' + visage('q-m' + i, 17) + '</g></g></g></svg>';
   dessin.querySelectorAll('[data-joueur]').forEach((g) => { g.querySelector('text').textContent = autres[g.dataset.joueur].nom; });
   habiller(dessin, autres); fond.append(decor, vie); b.append(fond, t, dessin);
   dessin.firstChild.setAttribute('aria-label', 'Case ' + q.place + ' sur ' + N + '. Portes : ' + PORTES.map((c, k) => niveauDe(k) + ' à ' + valeur(q, q.portes[k]) + (q.place >= c ? ', franchie' : '')).join(' ; ') + '.' + (autres.length ? ' Autres joueurs : ' + autres.map((j) => j.nom + ', case ' + j.place).join(' ; ') + '.' : ''));

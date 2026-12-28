@@ -25,6 +25,8 @@ Avant d'ouvrir l'app à d'autres personnes, demande la validation de Hevy depuis
 - `js/quetes.js` : une aventure par mouvement, avec les niveaux Strength Level comme portes
 - `js/affichage.js` : dessins de la page
 - `js/app.js` : connexion, réglages, carte à partager, classement
+- `css/salle.css` : habillage de l'app, avec les décors des quêtes, chargé après `css/app.css`
+- `fonts/archivo.woff2` : police Archivo, licence libre OFL
 - `js/demo.js` : données inventées
 - `supabase/functions/hevy/index.ts` : petit serveur, n'enregistre que les scores du classement et la sauvegarde chiffrée des profils
 - `supabase/migrations` : tables du classement et des sauvegardes

@@ -239,13 +239,14 @@
     $('classement-cartes').replaceChildren(...CARTES.map(([cle, titre, aide]) => {
       const l = [...tous].sort((a, b) => (b[cle] ?? -1) - (a[cle] ?? -1)), max = Math.max(1, l[0][cle] || 0);
       const score = (v) => String(v).replace('.', ',') + (cle === 'pull' ? (v > 1 ? ' reps' : ' rep') : ' kg');
-      const carte = el('section', 'sm-card'); carte.append(el('h3', 'sm-h2', titre));
-      carte.append(el('p', 'sm-note', aide || '1RM estimé sur 12 mois.'));
+      const carte = el('section', 'sm-card d-' + (cle === 'total' ? 'total' : window.MX_LIEU(titre))), haut = el('div', 'd-haut');
+      if (cle === 'total') haut.append(...TOTAL.map((k) => el('i', 'd-' + window.MX_LIEU(NOMS[k]))));
+      haut.append(el('h3', 'sm-h2', titre), el('p', 'sm-note', aide || '1RM estimé sur 12 mois.')); carte.append(haut);
       carte.append(...l.map((j) => {
         const v = j[cle], box = el('div', 'jh-rang' + (j.moi ? ' moi' : '')), im = el('img'), c = el('div'), li = el('div', 'l'), m = el('div', 'sm-meter'), b = el('span');
         im.src = window.MX_IMG(j.rang, j.avatar); im.alt = window.MX_AVATARS[j.rang].titre;
         li.append(el('b', '', j.nom), el('b', '', v == null ? '—' : score(v)));
-        b.style.width = (v || 0) / max * 100 + '%'; b.style.background = j.moi ? '#f8b133' : '#ab7bf5'; m.appendChild(b);
+        b.style.width = (v || 0) / max * 100 + '%'; b.style.background = j.moi ? '#f2b600' : '#9a9a8c'; m.appendChild(b);
         c.append(li, m);
         const manque = (cle === 'total' ? TOTAL : [cle]).filter((k) => j[k] == null);
         if (manque.length) c.append(el('div', 'sm-note', cle === 'total' ? 'Il manque : ' + manque.map((k) => NOMS[k].toLowerCase()).join(', ') : cle === 'pull' ? 'Pas de traction sur 12 mois' : 'Pas de série de 12 reps ou moins sur 12 mois'));
@@ -318,23 +319,23 @@
   async function carte() {
     const m = moi(), W = 1080, H = 1350, c = el('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d'), im = new Image(); im.src = window.MX_IMG(m.rang, m.avatar); await im.decode();
-    const police = (t, gras) => { g.font = (gras ? 'italic 800 ' : '600 ') + t + 'px Inter, "Segoe UI", system-ui, sans-serif'; };
-    const texte = (t, x, y, taille, col, gras, maxi) => { let k = taille; police(k, gras); while (maxi && g.measureText(t).width > maxi && k > 20) police(--k, gras); g.fillStyle = col; g.fillText(t, x, y); };
-    g.fillStyle = '#0c0e28'; g.fillRect(0, 0, W, H); g.drawImage(im, 0, 0, W, W); decor(g, m.ambiance, W);
-    let d = g.createLinearGradient(0, 480, 0, 1000); d.addColorStop(0, 'rgba(20,18,64,0)'); d.addColorStop(1, '#1b1a4c'); g.fillStyle = d; g.fillRect(0, 480, W, 520);
-    g.fillStyle = '#1b1a4c'; g.fillRect(0, 1000, W, 350);
-    texte(m.nom.toUpperCase(), 60, 890, 130, '#fff7e6', true, 680);
-    police(46, true); const tw = g.measureText(m.titre.toUpperCase()).width;
-    g.fillStyle = '#f8b133'; g.beginPath(); g.moveTo(76, 920); g.lineTo(60 + tw + 60, 920); g.lineTo(44 + tw + 60, 990); g.lineTo(60, 990); g.fill();
-    texte(m.titre.toUpperCase(), 88, 971, 46, '#1a1030', true);
-    d = g.createLinearGradient(800, 740, 1000, 980); d.addColorStop(0, '#ffe08a'); d.addColorStop(1, '#f79f1f'); g.fillStyle = d;
-    g.beginPath(); [[910, 740], [1020, 802], [1020, 928], [910, 990], [800, 928], [800, 802]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill();
-    g.textAlign = 'center'; texte('Niveau', 910, 825, 32, '#1a1030'); texte(String(m.niveau), 910, 930, 104, '#1a1030', true, 180);
-    [['Cette semaine', '+' + m.xp + ' XP'], ['Série', m.serie + ' sem.'], ['Force', m.force + ' %']].forEach(([a, b], i) => { const x = 60 + i * 330; g.fillStyle = '#0f1130'; g.beginPath(); g.roundRect(x, 1040, 300, 140, 22); g.fill(); texte(a, x + 150, 1088, 28, '#b9b4d3'); texte(b, x + 150, 1150, 52, '#f8b133', true, 270); });
-    g.textAlign = 'left';
-    if (m.record) texte('Dernier record : ' + m.record.exercice + ', ' + String(m.record.charge_kg).replace('.', ',') + ' kg × ' + m.record.reps, 60, 1246, 36, '#fff7e6', false, 960);
-    if (m.ambiance !== 'classique') { g.strokeStyle = window.MX_AMBIANCES[m.ambiance].couleurs[0]; g.lineWidth = 14; g.strokeRect(7, 7, W - 14, H - 14); }
-    texte('Iron Quest' + (connecte() ? '' : ' · démo'), 60, 1305, 28, '#b9b4d3');
+    await Promise.all(['900 90px Archivo', '600 30px Archivo'].map((f) => document.fonts.load(f))).catch(() => {});
+    const texte = (t, x, y, taille, col, gras, maxi) => {
+      let k = taille; const police = () => { g.font = (gras ? '900 ' : '600 ') + k + 'px Archivo, "Segoe UI", system-ui, sans-serif'; }; police();
+      while (maxi && g.measureText(t).width > maxi && k > 20) { k--; police(); }
+      g.fillStyle = col; g.fillText(t, x, y);
+    };
+    // le décor de la prochaine séance, et le héros en médaillon comme sur les cartes des quêtes
+    const lieu = $('accueil').dataset.lieu, NUIT = {foret: '8 26 22', desert: '38 24 20', cimetiere: '20 14 42', temple: '16 34 70', lave: '24 14 24'}[lieu], JAUNE = '#f2b600', CLAIR = '#e4e4d9';
+    const fond = new Image(); fond.src = 'img/quetes/' + lieu + '-region-allume.webp?v=3'; await fond.decode();
+    g.fillStyle = 'rgb(' + NUIT + ')'; g.fillRect(0, 0, W, H); g.drawImage(fond, 0, 0, W, 1020);
+    const nuit = g.createLinearGradient(0, 380, 0, 900); nuit.addColorStop(0, 'rgb(' + NUIT + ' / 0)'); nuit.addColorStop(1, 'rgb(' + NUIT + ')'); g.fillStyle = nuit; g.fillRect(0, 380, W, 660);
+    const rond = (r, col) => { g.beginPath(); g.arc(W / 2, 450, r, 0, 7); if (col) { g.fillStyle = col; g.fill(); } };
+    rond(336, '#17181c'); rond(322, JAUNE); g.save(); rond(306); g.clip(); g.translate(W / 2 - 340, 144); g.drawImage(im, 0, 0, 680, 680); g.scale(680 / W, 680 / W); decor(g, m.ambiance, W); g.restore();
+    texte(m.nom, 60, 930, 130, '#ffffff', true, 960); texte(m.titre + ', niveau ' + m.niveau, 64, 994, 46, JAUNE, false, 950);
+    [['XP cette semaine', '+' + m.xp], ['Semaines d\'affilée', String(m.serie)], ['Force', m.force + ' %']].forEach(([a, b], i) => { const x = 60 + i * 335; texte(b, x, 1130, 76, '#ffffff', true, 290); texte(a, x, 1174, 29, CLAIR, false, 290); });
+    if (m.record) texte('Dernier record : ' + (window.MX_COURT[m.record.exercice] || m.record.exercice) + ', ' + String(m.record.charge_kg).replace('.', ',') + ' kg × ' + m.record.reps, 60, 1290, 32, CLAIR, false, 740);
+    g.textAlign = 'right'; texte('Iron Quest' + (connecte() ? '' : ' (démo)'), 1020, 1290, 28, CLAIR); g.textAlign = 'left';
     return c;
   }
   $('btn-carte').onclick = async () => {
